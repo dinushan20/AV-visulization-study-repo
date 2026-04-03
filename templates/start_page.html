@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Windshield HUD</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            background-color: #0b0c10;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        .navbar { background-color: rgba(0, 0, 0, 0.8); }
+        .navbar-nav .nav-link { color: rgb(200, 200, 200); }
+
+        .titel { color: #fff; font-size: 3vw; margin: 0 auto; }
+        .untertitel {
+            color: rgb(200, 200, 200);
+            font-size: 0.75vw;
+            margin: 0 auto;
+            line-height: 1.4;
+            max-width: 880px;
+        }
+
+        .btn-primary {
+            background-color: rgb(66, 155, 163);
+            color: #fff;
+            border: none;
+            font-size: 1.25vw;
+            line-height: 1.3;
+        }
+        .btn-primary:hover { background-color: rgb(37, 84, 87); color: rgb(220, 220, 220); }
+        .btn-primary:disabled { opacity: 0.6; }
+
+        .form-control { font-size: 1rem; }
+
+        #overlay {
+            position: fixed;
+            display: none;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .spinner-container { text-align: center; }
+        .spinner { width: 5vw; height: 5vw; margin-bottom: 3vh; }
+
+        .titel_overlay { color: #fff; font-size: 2.5vw; margin: 0 auto; }
+        .untertitel_overlay {
+            color: rgb(200, 200, 200);
+            font-size: 1.2vw;
+            margin: 0 auto;
+            line-height: 1.3;
+            margin-top: 1vh;
+        }
+
+        .consent-row {
+            max-width: 620px;
+            margin: 0 auto;
+            text-align: left;
+            color: rgb(220, 220, 220);
+        }
+        .consent-row a { color: rgb(160, 220, 230); text-decoration: underline; }
+        .consent-row a:hover { color: rgb(200, 240, 250); }
+        body {
+  background-color: #0b0c10; /* fallback (important if bg image fails) */
+}
+
+
+.main-panel {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1vw 3vw;
+    border-radius: 24px;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+}
+
+.terms-box {
+  max-height: 340px;
+  overflow-y: auto;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(0,0,0,0.35);
+  color: rgb(220,220,220);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.terms-box h3 {
+  margin: 0 0 8px 0;
+  font-size: 1.15rem;
+  color: white;
+}
+
+.small-hint {
+  color: rgb(170,170,170);
+  font-size: 0.95rem;
+  margin-top: 6px;
+}
+
+.form-wrap {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+    </style>
+</head>
+
+<body>
+    <!-- Full-screen loading overlay -->
+    <div id="overlay">
+        <div class="spinner-container">
+            <div class="spinner-border text-light spinner" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="overlay-text">
+                <h1 class="titel_overlay">Preparing your study session</h1>
+                <p class="untertitel_overlay">Please wait. The first video is being generated.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-sm navbar-dark fixed-top">
+        <div class="container-fluid">
+            <button class="navbar-toggler navbar-toggler-white" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+                <!-- <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link" href="/learn_more">Learn more</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin">Log In</a></li>
+                </ul> -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main content -->
+    <div class="container text-center mt-5">
+        <h1 class="titel">Welcome</h1>
+
+{% if videos_available %}
+  <div class="main-panel text-center">
+    
+
+    <p class=" mt-3">
+      You will watch short driving videos with a visual overlay and answer a short questionnaire after each video.
+    </p>
+    <p class=" mt-3">
+      Please keep your attention on the screen and answer honestly. Participation is voluntary and you can stop at any time.
+    </p>
+
+    <div class="form-wrap mt-4">
+      <div class="small-hint">Your Participant ID (please save it):</div>
+      <div style="display:flex; gap:10px; justify-content:center; align-items:center; margin-top:8px;">
+        <code id="pidText" style="font-size:1.1rem; padding:10px 14px; border-radius:12px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.16);">
+          {{ participant_id }}
+        </code>
+        <button type="button" class="btn btn-outline-light btn-sm" onclick="copyPid()">Copy</button>
+      </div>
+      <div class="small-hint">You may need this ID later (e.g., for the final questionnaire).</div>
+    </div>
+
+
+    <div class="mt-4">
+      <div id="termsBox" class="terms-box">
+        <h3>Informed Consent to Participate</h3>
+
+       <p><strong>Invitation:</strong> You are invited to take part in the experimental study “Visualization of Automated Vehicle Functionalities”. The research is supervised by Pascal Jansen at Ulm University.</p>
+
+<p><strong>Please note:</strong></p>
+<ul>
+  <li>Your participation is entirely voluntary.</li>
+  <li>The experimental study will take approximately 70 to 80 minutes.</li>
+  <li>We will collect personal demographic data (age, gender, etc.).</li>
+  <li>We may publish our results from this and other sessions in our reports, but all such reports will not include your name.</li>
+  <li>If you have any questions or complaints about the overall consent process for this research study or about your rights as a human research subject, please contact Pascal Jansen (<a href="mailto:pascal.jansen@uni-ulm.de">pascal.jansen@uni-ulm.de</a>).</li>
+</ul>
+
+<p><strong>Reading time:</strong> You should carefully read the following information. Please take as much time as you need to read the consent form.</p>
+
+<h3>1. Purpose and Objective of This Research</h3>
+<p>The aim of this research is to investigate how people perceive and evaluate colored visualizations of object detection functionality in automated vehicles. In this study, participants watch short videos of driving scenes with such visual overlays and repeatedly rate their experience. The results of this research may be presented at scientific or professional events or published in scientific papers and journals.</p>
+<h3>2. Participation and Compensation</h3>
+<p>Your participation in this experimental study is completely voluntary. You may withdraw your participation at any time without any consequences. If you decline to participate or withdraw from the experimental study, no one will be informed. You may refuse to answer any questions that you do not wish to answer.</p>
+
+<h3>3. Procedure</h3>
+<p><strong>After you have confirmed your informed consent, you will do the following:</strong></p>
+<ul>
+  <li>You will watch a video of an automated vehicle driving in an urban environment. The video is overlaid by colored visualizations of the automated vehicle detections of environment objects.</li>
+  <li>Afterwards, you will answer a questionnaire on this video. This will repeat multiple times.</li>
+  <li>Demographic data will be collected.</li>
+  <li>You will evaluate your experiences in the study and be asked questions about them.</li>
+</ul>
+<p><strong>Duration:</strong> The entire procedure of this experimental study will take approximately 70 to 80 minutes.</p>
+
+<h3>4. Risks and Benefits</h3>
+<p>There are no risks associated with this experimental study and the interview. Possible inconveniences are minimal and are unlikely to occur. If any inconveniences become a problem during the study, you may end your participation. We hope that the information obtained from your participation will help advance research in this area.</p>
+
+<h3>5. Data Protection and Confidentiality</h3>
+<p><strong>Personal data:</strong> Personal data (age, gender, etc.) will be collected during participation.</p>
+<p><strong>Confidentiality:</strong> The researcher will not identify you by your real name in reports that use information from this experimental study, so that your confidentiality as a participant in this experimental study is maintained.</p>
+<p><strong>GDPR compliance:</strong> All data you provide in this experimental study will be published in anonymized form and treated confidentially in accordance with the General Data Protection Regulation (GDPR) of the European Union (EU). The subsequent use of datasets and data is subject to uniform data usage guidelines that protect the anonymity of individuals and institutions. In all cases, the use of datasets and data is subject to the GDPR.</p>
+<p><strong>Access limitations:</strong> Faculty and campus administration have no access to raw data or transcripts. This precaution prevents your individual comments from having negative consequences.</p>
+<p><strong>Recordings:</strong> We will take photos, record videos, record audio, and take notes during the experimental study. All recordings may not be viewed by anyone outside this research project unless we ask you to sign a separate permission form that allows us to use them (see below).</p>
+<p><strong>Deletion upon request:</strong> The recordings will be destroyed after completion of the research if you contact the researcher.</p>
+<p><strong>Data breach risk:</strong> As with any publication or online-related activity, the risk of a breach of confidentiality is always possible. Under the GDPR, the researchers will inform participants if a breach of confidential data is detected.</p>
+
+<h3>6. Identification of Investigators</h3>
+<p><strong>Contact:</strong></p>
+<p>
+  Pascal Jansen<br>
+  Principal Investigator<br>
+  Ulm University<br>
+  Institute of Media Informatics<br>
+  89069 Ulm, Germany<br>
+  <a href="mailto:pascal.jansen@uni-ulm.de">pascal.jansen@uni-ulm.de</a>
+</p>
+
+<h3>7. Informed Consent and Agreement</h3>
+<p><strong>Eligibility:</strong> I declare that I am older than 18 years. I understand the explanation given to me. I have received a copy of this form. All my questions have been answered to my satisfaction, and I voluntarily agree to participate in this experimental study.</p>
+<p><strong>Publication of anonymized data:</strong> I agree that my datasets and measurements collected during the study may be published as part of this research. I understand that the data will be anonymized and cannot be associated with my name. I do not derive any rights (e.g., compensation or co-authorship) from consenting to publication.</p>
+<p><strong>Right to withdraw:</strong> This consent declaration may be revoked at any time in accordance with the GDPR. In the event of a revocation, published recordings, insofar as they are under the control of the researchers, will be removed. Further recordings will no longer be used or published after the revocation of consent.</p>
+
+
+        <hr style="border-color: rgba(255,255,255,0.18);">
+
+        <p>
+          By continuing, you confirm that you meet the study eligibility requirements communicated by the researcher and that you consent to participate.
+        </p>
+
+        <p style="margin-bottom:0;">
+          End of information.
+        </p>
+      </div>
+
+      <div id="scrollHint" class="small-hint" style="text-align:left; max-width: 900px; margin: 8px auto 0;">
+        Please scroll to the bottom of the text to enable the consent checkbox.
+      </div>
+    </div>
+
+    <div class="mt-3" style="text-align:left; max-width: 900px; margin: 0 auto;">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="consentCb" enabled>
+        <label class="form-check-label" for="consentCb" style="color: rgb(220,220,220);">
+          I have read and understood the information above, and I agree to participate.
+        </label>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <button id="startBtn" class="btn btn-primary rounded-pill btn-lg custom-btn" onclick="startStudy()" disabled>
+        Start study
+      </button>
+    </div>
+  </div>
+{% else %}
+  <h1 class="titel">Welcome</h1>
+  <p class="untertitel mt-3">
+    Participation in the study is currently not possible.
+    <br>
+    The study administrator needs to upload at least one video.
+  </p>
+{% endif %}
+
+    </div>
+
+    <!-- Terms modal -->
+    <div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content" style="background-color: rgba(10,10,10,0.95); color: white;">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="termsModalLabel">Informed Consent to Participate</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="color: rgb(220,220,220); line-height: 1.5;">
+                    <p><strong>Invitation:</strong> You are invited to take part in the experimental study “Visualization of Automated Vehicle Functionalities”. The research is supervised by Pascal Jansen at Ulm University.</p>
+
+<p><strong>Please note:</strong></p>
+<ul>
+  <li>Your participation is entirely voluntary.</li>
+  <li>The experimental study will take approximately 60 minutes.</li>
+  <li>We will collect personal demographic data (age, gender, etc.).</li>
+  <li>We may publish our results from this and other sessions in our reports, but all such reports will not include your name.</li>
+  <li>If you have any questions or complaints about the overall consent process for this research study or about your rights as a human research subject, please contact Pascal Jansen (<a href="mailto:pascal.jansen@uni-ulm.de">pascal.jansen@uni-ulm.de</a>).</li>
+</ul>
+
+<p><strong>Reading time:</strong> You should carefully read the following information. Please take as much time as you need to read the consent form.</p>
+
+<h3>1. Purpose and Objective of This Research</h3>
+<p>The aim of this research is to investigate behavior when crossing a street at an unmarked location in mixed traffic consisting of manual and automated vehicles, while testing different communication designs between pedestrians and an automated vehicle. The results of this research may be presented at scientific or professional events or published in scientific papers and journals.</p>
+
+<h3>2. Participation and Compensation</h3>
+<p>Your participation in this experimental study is completely voluntary. You may withdraw your participation at any time without any consequences. If you decline to participate or withdraw from the experimental study, no one will be informed. You may refuse to answer any questions that you do not wish to answer.</p>
+
+<h3>3. Procedure</h3>
+<p><strong>After you have confirmed your informed consent, you will do the following:</strong></p>
+<ul>
+  <li>You will watch a video of an automated vehicle driving in an urban environment. The video is overlaid by colored visualizations of the automated vehicle detections of environment objects.</li>
+  <li>Afterwards, you will answer a questionnaire on this video. This will repeat multiple times.</li>
+  <li>Demographic data will be collected.</li>
+  <li>You will evaluate your experiences in the study and be asked questions about them.</li>
+</ul>
+<p><strong>Duration:</strong> The entire procedure of this experimental study will take approximately 60 minutes.</p>
+
+<h3>4. Risks and Benefits</h3>
+<p>There are no risks associated with this experimental study and the interview. Possible inconveniences are minimal and are unlikely to occur. If any inconveniences become a problem during the study, you may end your participation. We hope that the information obtained from your participation will help advance research in this area.</p>
+
+<h3>5. Data Protection and Confidentiality</h3>
+<p><strong>Personal data:</strong> Personal data (age, gender, etc.) will be collected during participation.</p>
+<p><strong>Confidentiality:</strong> The researcher will not identify you by your real name in reports that use information from this experimental study, so that your confidentiality as a participant in this experimental study is maintained.</p>
+<p><strong>GDPR compliance:</strong> All data you provide in this experimental study will be published in anonymized form and treated confidentially in accordance with the General Data Protection Regulation (GDPR) of the European Union (EU). The subsequent use of datasets and data is subject to uniform data usage guidelines that protect the anonymity of individuals and institutions. In all cases, the use of datasets and data is subject to the GDPR.</p>
+<p><strong>Access limitations:</strong> Faculty and campus administration have no access to raw data or transcripts. This precaution prevents your individual comments from having negative consequences.</p>
+<p><strong>Recordings:</strong> We will take photos, record videos, record audio, and take notes during the experimental study. All recordings may not be viewed by anyone outside this research project unless we ask you to sign a separate permission form that allows us to use them (see below).</p>
+<p><strong>Deletion upon request:</strong> The recordings will be destroyed after completion of the research if you contact the researcher.</p>
+<p><strong>Data breach risk:</strong> As with any publication or online-related activity, the risk of a breach of confidentiality is always possible. Under the GDPR, the researchers will inform participants if a breach of confidential data is detected.</p>
+
+<h3>6. Identification of Investigators</h3>
+<p><strong>Contact:</strong></p>
+<p>
+  Pascal Jansen<br>
+  Principal Investigator<br>
+  Ulm University<br>
+  Institute of Media Informatics<br>
+  89069 Ulm, Germany<br>
+  <a href="mailto:pascal.jansen@uni-ulm.de">pascal.jansen@uni-ulm.de</a>
+</p>
+
+<h3>7. Informed Consent and Agreement</h3>
+<p><strong>Eligibility:</strong> I declare that I am older than 18 years. I understand the explanation given to me. I have received a copy of this form. All my questions have been answered to my satisfaction, and I voluntarily agree to participate in this experimental study.</p>
+<p><strong>Pregnancy note:</strong> I am aware that I may not participate in this study if I am currently pregnant.</p>
+<p><strong>Publication of anonymized data:</strong> I agree that my datasets and measurements collected during the study may be published as part of this research. I understand that the data will be anonymized and cannot be associated with my name. I do not derive any rights (e.g., compensation or co-authorship) from consenting to publication.</p>
+<p><strong>Right to withdraw:</strong> This consent declaration may be revoked at any time in accordance with the GDPR. In the event of a revocation, published recordings, insofar as they are under the control of the researchers, will be removed. Further recordings will no longer be used or published after the revocation of consent.</p>
+
+                    <hr>
+                    <p><strong>By checking the consent box</strong>, you confirm that you are at least 18 years old (or meet the study eligibility criteria provided by the researcher) and that you agree to participate.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary rounded-pill" data-bs-dismiss="modal">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+  const startBtn = document.getElementById('startBtn');
+  const consentCb = document.getElementById('consentCb');
+
+  // Store for reuse (optional but helpful)
+  const pidFromServer = "{{ participant_id }}";
+  if (pidFromServer) {
+    localStorage.setItem("participant_id", pidFromServer);
+  }
+
+  function updateStartEnabled() {
+    startBtn.disabled = !consentCb.checked;
+  }
+
+  consentCb.addEventListener('change', updateStartEnabled);
+  updateStartEnabled();
+
+  function copyPid() {
+    const pid = document.getElementById("pidText").innerText.trim();
+    navigator.clipboard.writeText(pid).then(() => {
+      // optional tiny feedback; keep it simple
+    });
+  }
+
+  function startStudy() {
+    if (!consentCb.checked) {
+      alert("Please agree to the terms to continue.");
+      return;
+    }
+
+    // Show overlay while first video is generated
+    document.getElementById('overlay').style.display = 'flex';
+
+    // Start study without any manual ID input
+    window.location.href = "/start_participant_auto";
+  }
+</script>
+
+</body>
+</html>

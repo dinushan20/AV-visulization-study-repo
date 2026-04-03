@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Video Rating</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  />
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"
+  ></script>
+
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      background-color: rgb(4, 5, 8);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: auto;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2.5vh 0;
+      width: 100vh;
+    }
+
+    .content {
+      text-align: center;
+      max-width: 80%;
+      margin-top: 10vh;
+    }
+
+    .titel {
+      color: rgb(255, 255, 255);
+      font-size: 2.5vw;
+      margin: 0 auto;
+      font-weight: 500;
+    }
+
+    .untertitel {
+      color: rgb(200, 200, 200);
+      font-size: 1.2vw;
+      line-height: 1.3;
+      margin-top: 1vh;
+    }
+
+    .question_top {
+      color: rgb(255, 255, 255);
+      font-size: 1.4vw;
+      line-height: 2.5;
+      margin-top: 7vh;
+      margin-bottom: 0.75vh;
+    }
+
+    .info-text {
+      color: rgb(221, 72, 72);
+      font-size: 1.2vw;
+      line-height: 1.3;
+      margin-top: 1vh;
+    }
+
+    .btn-primary, .btn-back {
+      background-color: rgb(20, 157, 230);
+      color: rgb(255, 255, 255);
+      border: none;
+      font-size: 1.55vw;
+      line-height: 1.3;
+      padding: 15px 40px;
+    }
+
+    .btn-primary:hover, .btn-back:hover {
+      background-color: rgb(37, 84, 87);
+      color: rgb(200, 200, 200);
+    }
+
+    .custom-btn:active {
+      background-color: rgb(19, 45, 46);
+      color: rgb(150, 150, 150);
+    }
+
+    .btn-primary:disabled {
+      background-color: #888;
+      color: #ccc;
+      cursor: not-allowed;
+      opacity: 0;
+    }
+
+    .slider-group, .radio-group {
+      width: 80%;
+      margin-top: 2.5vh;
+      text-align: center;
+      color: white;
+    }
+
+    .radio-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .form-check {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-grow: 1;
+    }
+
+    .form-check-input {
+      transform: scale(1.5);
+      margin: 0.5em;
+    }
+
+    .radio-labels {
+      position: relative;
+      width: 100%;
+      margin-top: 0.5vh;
+    }
+
+    .radio-label-left_2, .radio-label-right_2,
+    .radio-label-left_3, .radio-label-right_3 {
+      position: absolute;
+      transform: translateX(-50%);
+      text-align: center;
+      font-size: 1.2vw;
+    }
+
+    .radio-label-left_2 { left: 7.14%; }
+    .radio-label-right_2 { left: 92.86%; }
+    .radio-label-left_3 { left: 1%; }
+    .radio-label-right_3 { left: 99%; }
+
+    #overlay {
+      position: fixed;
+      display: none;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      background-color: rgba(0, 0, 0, 0.9);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .spinner-container {
+      text-align: center;
+    }
+
+    .spinner {
+      width: 5vw;
+      height: 5vw;
+      margin-bottom: 3vh;
+    }
+
+input[type="range"]{
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  background: transparent;     /* important: don't let the input background interfere */
+  padding: 0;
+  margin: 0;
+}
+
+    .reqstar{
+      color: red;
+      margin-left: 6px;
+      font-weight: 700;
+    }
+
+/* Track (Chrome/Safari/Edge) */
+input[type="range"]::-webkit-slider-runnable-track{
+  height: 8px;
+  border-radius: 999px;
+  background: #e6e6e6;
+}
+
+/* Thumb (Chrome/Safari/Edge) */
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1e73ff;
+  border: 0;
+  cursor: pointer;
+
+  /* KEY: center thumb on 8px track */
+  margin-top: -9px;  /* (trackHeight - thumbHeight) / 2  => (8 - 26)/2 = -9 */
+}
+
+/* Firefox track */
+input[type="range"]::-moz-range-track{
+  height: 8px;
+  border-radius: 999px;
+  background: #e6e6e6;
+}
+
+/* Firefox thumb (usually already centered, but keep consistent) */
+input[type="range"]::-moz-range-thumb{
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1e73ff;
+  border: 0;
+  cursor: pointer;
+}
+
+
+    #floating-back-button {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+    }
+
+    .titel_overlay {
+      color: rgb(255, 255, 255);
+      font-size: 2.5vw;
+      margin: 0 auto;
+    }
+
+    .untertitel_overlay {
+      color: rgb(200, 200, 200);
+      font-size: 1.2vw;
+      margin: 0 auto;
+      line-height: 1.3;
+      margin-top: 1vh;
+    }
+
+    #mentalSliderValue{display: none;}
+    #trustSliderValue{display: none;}
+  </style>
+</head>
+
+<body>
+
+
+  <div id="overlay">
+    <div class="spinner-container">
+      <div class="spinner-border text-light spinner" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <div class="overlay-text">
+        <h1 class="titel_overlay">Video is being prepared</h1>
+        <p class="untertitel_overlay">Please wait while the video is being prepared</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+
+
+
+        <!-- Mental demand slider (1..20) -->
+    <div class="slider-group">
+      <h2 class="question_top">
+        How mentally demanding was the task? <span id="mentalSliderValue">10</span> <span class="reqstar">*</span>
+      </h2>
+      <input
+        type="range"
+        name="mentalload1"
+        class="form-range"
+        min="1"
+        max="20"
+        value="0"
+        oninput="document.getElementById('mentalSliderValue').textContent = this.value;"
+      />
+      <div class="radio-labels">
+        <span class="radio-label-left_3">very<br>low</span>
+        <span class="radio-label-right_3">very<br>high</span>
+      </div>
+    </div>
+
+
+    <!-- Trust slider (0..100) -->
+    <div class="slider-group">
+      <h2 class="question_top">I trust the automated vehicle. <span id="trustSliderValue">10</span> <span class="reqstar">*</span></h2>
+      <input
+        type="range"
+        name="trust_slider"
+        class="form-range"
+        min="0"
+        max="100"
+        value="0"
+        oninput="document.getElementById('trustSliderValue').textContent = this.value;"
+      />
+      <div class="radio-labels">
+        <span class="radio-label-left_3">strongly<br>disagree</span>
+        <span class="radio-label-right_3">strongly agree</span>
+      </div>
+    </div>
+
+
+
+    <!-- Aesthetics radio (0..6) -->
+    <div class="radio-group">
+      <h2 class="question_top">I found the visualizations visually appealing. <span class="reqstar">*</span></h2>
+      <div class="radio-options">
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="0"></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="1"></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="2"></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="3"></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="4"></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="5"></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="6"></div>
+      </div>
+      <div class="radio-labels">
+        <span class="radio-label-left_2">strongly<br>disagree</span>
+        <span class="radio-label-right_2">strongly<br>agree</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <button id="submitBtn" class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" style="font-size: 1.5vw;" disabled>
+        Submit rating
+      </button>
+      
+    </div>
+  </div>
+
+  <!-- Put saved ratings JSON here (NOT inside JS) to avoid VS Code JS errors -->
+  <script id="savedRatingsJson" type="application/json">
+    var savedRatings = JSON.parse('{{ session.get("ratings", {}) | tojson | safe }}');
+  </script>
+
+  <script>
+  let trustTouched = false;
+  let mentalTouched = false;
+
+  function getSavedRatings() {
+    const el = document.getElementById("savedRatingsJson");
+    if (!el) return {};
+    const txt = (el.textContent || "").trim();
+    if (!txt) return {};
+    try {
+      return JSON.parse(txt);
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function checkFormComplete() {
+    const aestheticsSelected = !!document.querySelector('input[name="aesthetik"]:checked');
+    const submitBtn = document.getElementById("submitBtn");
+    const warningText = document.getElementById("warningText");
+
+    const isComplete = aestheticsSelected && trustTouched && mentalTouched;
+
+    submitBtn.disabled = !isComplete;
+
+    if (warningText) {
+      warningText.style.display = isComplete ? "none" : "block";
+    }
+  }
+
+  window.addEventListener("load", () => {
+    const savedRatings = getSavedRatings();
+
+    const trustSlider = document.querySelector('input[type="range"][name="trust_slider"]');
+    const mentalSlider = document.querySelector('input[type="range"][name="mentalload1"]');
+
+    if (trustSlider) {
+      trustSlider.addEventListener("input", function () {
+        trustTouched = true;
+        document.getElementById("trustSliderValue").textContent = this.value;
+        checkFormComplete();
+      });
+    }
+
+    if (mentalSlider) {
+      mentalSlider.addEventListener("input", function () {
+        mentalTouched = true;
+        document.getElementById("mentalSliderValue").textContent = this.value;
+        checkFormComplete();
+      });
+    }
+
+    document.querySelectorAll('input[name="aesthetik"]').forEach(r => {
+      r.addEventListener("change", checkFormComplete);
+    });
+
+    // Restore cached answers (when user clicked back-to-video)
+    if (
+      savedRatings &&
+      typeof savedRatings === "object" &&
+      !Array.isArray(savedRatings) &&
+      Object.keys(savedRatings).length > 0
+    ) {
+      if (savedRatings.trust_slider !== undefined && trustSlider) {
+        trustSlider.value = savedRatings.trust_slider;
+        document.getElementById("trustSliderValue").textContent = trustSlider.value;
+        trustTouched = true;
+      }
+
+      if (savedRatings.mentalload1 !== undefined && mentalSlider) {
+        mentalSlider.value = savedRatings.mentalload1;
+        document.getElementById("mentalSliderValue").textContent = mentalSlider.value;
+        mentalTouched = true;
+      }
+
+      if (savedRatings.aesthetik !== undefined) {
+        const radio = document.querySelector(
+          `input[name="aesthetik"][value="${savedRatings.aesthetik}"]`
+        );
+        if (radio) radio.checked = true;
+      }
+    }
+
+    checkFormComplete();
+  });
+
+  // Submit -> send ONLY 3 values in this order:
+  // [trust_slider, mentalload1, aesthetik]
+  document.getElementById("submitBtn").addEventListener("click", function (e) {
+    const aestheticsChecked = document.querySelector('input[name="aesthetik"]:checked');
+
+    if (!trustTouched || !mentalTouched || !aestheticsChecked) {
+      e.preventDefault();
+      alert("Please answer all required questions before continuing.");
+      return;
+    }
+
+    const values = [];
+    values.push(parseInt(document.querySelector('input[type="range"][name="trust_slider"]').value, 10));
+    values.push(parseInt(document.querySelector('input[type="range"][name="mentalload1"]').value, 10));
+    values.push(parseInt(aestheticsChecked.value, 10));
+
+    document.getElementById("overlay").style.display = "flex";
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/process_sliders", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4) {
+        if (xhr.status === 200) {
+          const response = JSON.parse(xhr.responseText);
+
+          if (response.redirect) {
+            window.location.href = response.redirect;
+            return;
+          }
+
+          if (response.message === "Session finished") {
+            window.location.href = "/thank_you";
+          } else {
+            window.location.href = "/video";
+          }
+        } else {
+          document.getElementById("overlay").style.display = "none";
+          alert("Error submitting rating. Please try again.");
+        }
+      }
+    };
+
+    xhr.send(JSON.stringify(values));
+  });
+
+  // Back button (only if it exists)
+  const backBtn = document.getElementById("backToVideo");
+  if (backBtn) {
+    backBtn.addEventListener("click", function (event) {
+      event.preventDefault();
+
+      const formData = new FormData();
+
+      document.querySelectorAll('input[type="radio"]:checked').forEach(function (radio) {
+        formData.append(radio.name, radio.value);
+      });
+
+      document.querySelectorAll('input[type="range"]').forEach(function (slider) {
+        formData.append(slider.name, slider.value);
+      });
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/return_to_video", true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          window.location.href = "{{ url_for('video_page') }}";
+        }
+      };
+      xhr.send(formData);
+    });
+  }
+</script>
+</body>
+</html>

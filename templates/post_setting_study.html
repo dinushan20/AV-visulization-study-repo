@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Post-Setting Questionnaire</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  />
+
+  <style>
+    :root{
+      --bg: rgb(4, 5, 8);
+      --text: rgb(255, 255, 255);
+      --muted: rgb(200, 200, 200);
+      --muted2: rgb(160, 160, 160);
+      --accent: rgb(20, 157, 230);
+      --danger: rgb(221, 72, 72);
+      --maxw: 900px;
+    }
+
+    html, body{ height: 100%; }
+
+    body{
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-y: auto;
+    }
+
+    .page{
+      width: min(1100px, 92vw);
+      padding: 5vh 0 6vh 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .header{
+      width: 100%;
+      max-width: var(--maxw);
+      text-align: center;
+      margin-top: 1vh;
+    }
+
+    .titel{
+      font-size: clamp(22px, 2.2vw, 34px);
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .untertitel{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: clamp(13px, 1.05vw, 16px);
+      line-height: 1.35;
+    }
+
+    .qblock{
+      width: 100%;
+      max-width: var(--maxw);
+      margin-top: 10vh;
+    }
+
+    .question{
+      font-size: clamp(14px, 1.15vw, 18px);
+      font-weight: 500;
+      line-height: 1.35;
+      margin: 0 0 10px 0;
+      text-align: left;
+    }
+
+    .reqstar{
+      color: var(--danger);
+      margin-left: 6px;
+      font-weight: 700;
+    }
+
+    .hint{
+      margin-top: 8px;
+      color: var(--muted2);
+      font-size: clamp(12px, 0.95vw, 14px);
+      line-height: 1.35;
+      text-align: left;
+    }
+
+    /* Likert grid */
+    .radio-options{
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      align-items: start;
+      width: 100%;
+      gap: 0;
+    }
+
+    .form-check{
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .form-check-input{
+      cursor: pointer;
+      transform: scale(1.5);
+      margin: 0.55em 0 0 0;
+      accent-color: var(--accent);
+    }
+
+    .option-label{
+      margin-top: 0.45rem;
+      color: var(--muted);
+      font-size: clamp(11px, 0.95vw, 13px);
+      line-height: 1.1;
+      text-align: center;
+      padding: 0 6px;
+      white-space: normal;
+    }
+
+        .form-check .form-check-input{ margin-left: 0 !important; }
+
+
+    .likert-labels{
+      margin-top: 0.75vh;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      width: 100%;
+      min-height: 2.4em;
+      color: var(--muted);
+      font-size: clamp(11px, 0.95vw, 13px);
+      line-height: 1.1;
+    }
+
+    .likert-left{
+      grid-column: 1;
+      justify-self: center;
+      text-align: center;
+    }
+
+    .likert-right{
+      grid-column: 7;
+      justify-self: center;
+      text-align: center;
+    }
+
+    /* Textareas */
+    textarea{
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      padding: 14px 14px;
+      font-size: clamp(13px, 1.0vw, 16px);
+      line-height: 1.35;
+      outline: none;
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    textarea:focus{
+      border-color: rgba(20, 157, 230, 0.75);
+      box-shadow: 0 0 0 3px rgba(20, 157, 230, 0.18);
+    }
+
+    /* Submit */
+    .footer-actions{
+      width: 100%;
+      max-width: var(--maxw);
+      margin-top: 5vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-primary{
+      background-color: var(--accent);
+      border: none;
+      color: var(--text);
+      font-size: clamp(16px, 1.35vw, 20px);
+      padding: 14px 36px;
+      border-radius: 999px;
+    }
+
+    .btn-primary:hover{
+      background-color: rgb(37, 84, 87);
+      color: var(--muted);
+    }
+
+    .btn-primary:disabled{
+      background-color: #888;
+      color: #ccc;
+      cursor: not-allowed;
+      opacity: 0.8;
+    }
+
+    .warningText{
+      width: 100%;
+      max-width: var(--maxw);
+      text-align: center;
+      color: var(--danger);
+      margin-top: 14px;
+      font-size: clamp(12px, 1.05vw, 14px);
+      display: none;
+    }
+
+    /* Overlay (optional placeholder) */
+    #overlay{
+      position: fixed;
+      inset: 0;
+      display: none;
+      background-color: rgba(0,0,0,0.9);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .overlay-box{
+      text-align: center;
+      padding: 24px;
+    }
+
+    .overlay-title{
+      margin: 0;
+      font-weight: 700;
+      font-size: clamp(20px, 2.0vw, 30px);
+    }
+
+    .overlay-sub{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: clamp(13px, 1.1vw, 16px);
+    }
+
+    .spinner{
+      width: 60px;
+      height: 60px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="overlay">
+    <div class="overlay-box">
+      <div class="spinner-border text-light spinner" role="status" aria-hidden="true"></div>
+      <h2 class="overlay-title">Submitting your answers</h2>
+      <div class="overlay-sub">Please wait</div>
+    </div>
+  </div>
+
+  <main class="page">
+
+    <header class="header">
+      <!-- <h1 class="titel">Post-Setting Questionnaire</h1> -->
+      <p class="untertitel">
+        Please answer the questions about the visualization you just experienced.
+      </p>
+    </header>
+
+    <!-- Visual Clarity -->
+    <section class="qblock">
+      <p class="question">
+        I could clearly distinguish vehicles, pedestrians, and traffic signs.
+        <span class="reqstar">*</span>
+      </p>
+      <div class="radio-options">
+        <label class="form-check"><input class="form-check-input" type="radio" name="visual_clarity" value="1"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="visual_clarity" value="2"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="visual_clarity" value="3"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="visual_clarity" value="4"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="visual_clarity" value="5"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="visual_clarity" value="6"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="visual_clarity" value="7"></label>
+      </div>
+      <div class="likert-labels">
+        <div class="likert-left">Totally disagree</div>
+        <div class="likert-right">Totally agree</div>
+      </div>
+    </section>
+
+    <!-- Distraction -->
+    <section class="qblock">
+      <p class="question">
+        The overlay was distracting during the ride.
+        <span class="reqstar">*</span>
+      </p>
+      <div class="radio-options">
+        <label class="form-check"><input class="form-check-input" type="radio" name="distraction" value="1"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="distraction" value="2"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="distraction" value="3"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="distraction" value="4"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="distraction" value="5"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="distraction" value="6"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="distraction" value="7"></label>
+      </div>
+      <div class="likert-labels">
+        <div class="likert-left">Totally disagree</div>
+        <div class="likert-right">Totally agree</div>
+      </div>
+    </section>
+
+    <!-- Perceived Reliability -->
+    <section class="qblock">
+      <p class="question">
+      The colored overlay matched the road scene well (i.e., it usually highlighted the correct objects).
+        <span class="reqstar">*</span>
+      </p>
+      <div class="radio-options">
+        <label class="form-check"><input class="form-check-input" type="radio" name="perceived_reliability" value="1"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="perceived_reliability" value="2"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="perceived_reliability" value="3"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="perceived_reliability" value="4"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="perceived_reliability" value="5"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="perceived_reliability" value="6"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="perceived_reliability" value="7"></label>
+      </div>
+      <div class="likert-labels">
+        <div class="likert-left">Totally disagree</div>
+        <div class="likert-right">Totally agree</div>
+      </div>
+    </section>
+
+    <!-- Deployment readiness -->
+    <section class="qblock">
+      <p class="question">
+        I would feel comfortable relying on this visualization in a real automated vehicle.
+        <span class="reqstar">*</span>
+      </p>
+      <div class="radio-options">
+        <label class="form-check"><input class="form-check-input" type="radio" name="deployment_readiness" value="1"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="deployment_readiness" value="2"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="deployment_readiness" value="3"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="deployment_readiness" value="4"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="deployment_readiness" value="5"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="deployment_readiness" value="6"></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="deployment_readiness" value="7"></label>
+      </div>
+      <div class="likert-labels">
+        <div class="likert-left">Totally disagree</div>
+        <div class="likert-right">Totally agree</div>
+      </div>
+    </section>
+
+    <!-- Open text A -->
+    <section class="qblock">
+      <p class="question">
+        Was anything about the visualization distracting, uncomfortable, or hard to interpret? If so, what and why?
+        <span class="reqstar">*</span>
+      </p>
+      <textarea id="open_a" name="open_a" placeholder="Type your answer here (you can enter N/A if you have no comment)"></textarea>
+      <div class="hint">This field is required. If you have no comment, please enter “N/A”.</div>
+    </section>
+
+    <!-- Open text B -->
+    <section class="qblock">
+      <p class="question">
+        If this visualization could adapt in one way to better fit your preferences or trust during the drive, what should change and why?
+        <span class="reqstar">*</span>
+      </p>
+      <textarea id="open_b" name="open_b" placeholder="Type your answer here (you can enter N/A if you have no comment)"></textarea>
+      <div class="hint">This field is required. If you have no comment, please enter “N/A”.</div>
+    </section>
+
+    <div id="warningText" class="warningText">Please answer all questions to continue.</div>
+
+    <div class="footer-actions">
+      <button id="submitBtn" class="btn btn-primary" type="button" disabled>Continue</button>
+    </div>
+
+  </main>
+
+  <script>
+  const overlay = document.getElementById("overlay");
+  const submitBtn = document.getElementById("submitBtn");
+  const warningText = document.getElementById("warningText");
+
+  const requiredRadioNames = [
+    "visual_clarity",
+    "distraction",
+    "perceived_reliability",
+    "deployment_readiness"
+  ];
+
+  const requiredTextIds = ["open_a", "open_b"];
+
+  function isRadioAnswered(name){
+    return !!document.querySelector(`input[name="${name}"]:checked`);
+  }
+
+  function isTextAnswered(id){
+    const el = document.getElementById(id);
+    if (!el) return false;
+    return el.value.trim().length > 0; // "N/A" counts
+  }
+
+  function checkAllAnswered(){
+    const radiosOk = requiredRadioNames.every(isRadioAnswered);
+    const textOk = requiredTextIds.every(isTextAnswered);
+    const ok = radiosOk && textOk;
+
+    submitBtn.disabled = !ok;
+    warningText.style.display = ok ? "none" : "block";
+    return ok;
+  }
+
+  function collectAnswers(){
+    const answers = {};
+    requiredRadioNames.forEach((name) => {
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      answers[name] = el ? el.value : null;
+    });
+    answers.open_a = document.getElementById("open_a").value.trim();
+    answers.open_b = document.getElementById("open_b").value.trim();
+    return answers;
+  }
+
+  // listeners
+  document.querySelectorAll('input[type="radio"]').forEach((el) => {
+    el.addEventListener("change", checkAllAnswered);
+  });
+
+  requiredTextIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", checkAllAnswered);
+    el.addEventListener("blur", checkAllAnswered);
+  });
+
+  window.addEventListener("load", checkAllAnswered);
+
+  submitBtn.addEventListener("click", async () => {
+    if (!checkAllAnswered()) return;
+
+    overlay.style.display = "flex";
+    submitBtn.disabled = true;
+    warningText.style.display = "none";
+
+    try {
+      const payload = collectAnswers();
+
+      const res = await fetch("/submit_post_setting", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || data.status !== "ok" || !data.next) {
+        throw new Error(data.message || "Submission failed");
+      }
+
+      window.location.assign(data.next);
+    } catch (err) {
+      console.error(err);
+      overlay.style.display = "none";
+      submitBtn.disabled = false;
+      warningText.textContent = "Error saving answers. Please try again.";
+      warningText.style.display = "block";
+    }
+  });
+</script>
+
+
+</body>
+</html>

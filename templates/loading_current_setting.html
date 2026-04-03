@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loading</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  />
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"
+  ></script>
+
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      background-color: rgb(4, 5, 8);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: auto;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2.5vh 0;
+      width: 100%;
+    }
+
+    .spinner-container {
+      text-align: center;
+      width: min(720px, 92vw);
+      padding: 24px 18px;
+    }
+
+    .spinner {
+      width: 5vw;
+      height: 5vw;
+      min-width: 48px;
+      min-height: 48px;
+      margin-bottom: 3vh;
+    }
+
+    .titel_overlay {
+      color: rgb(255, 255, 255);
+      font-size: 2.5vw;
+      margin: 0 auto;
+      font-weight: 500;
+    }
+
+    .untertitel_overlay {
+      color: rgb(200, 200, 200);
+      font-size: 1.2vw;
+      margin: 0 auto;
+      line-height: 1.3;
+      margin-top: 1vh;
+    }
+
+    @media (max-width: 900px) {
+      .titel_overlay {
+        font-size: clamp(26px, 6vw, 34px);
+      }
+
+      .untertitel_overlay {
+        font-size: clamp(14px, 3.2vw, 18px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="spinner-container">
+      <div class="spinner-border text-light spinner" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <div class="overlay-text">
+        <h1 class="titel_overlay">Video is being prepared</h1>
+        <p class="untertitel_overlay">Please wait while the video is being prepared</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function bootstrapFirstMoboVideo() {
+      try {
+        const response = await fetch("{{ url_for('bootstrap_current_setting') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" }
+        });
+
+        const data = await response.json();
+        window.location.replace(data.next || "{{ url_for('video_page') }}");
+      } catch (err) {
+        console.error("Bootstrap failed:", err);
+        window.location.replace("{{ url_for('video_page') }}");
+      }
+    }
+
+    window.addEventListener("load", bootstrapFirstMoboVideo);
+  </script>
+</body>
+</html>

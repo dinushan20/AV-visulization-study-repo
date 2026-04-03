@@ -1,0 +1,9 @@
+{
+    "seed": 1,
+    "num_initial_samples": 10,
+    "num_iterations": 10,
+    "batch_size": 1,
+    "num_restart": 10,
+    "raw_samples": 2048,
+    "mc_samples": 512
+}

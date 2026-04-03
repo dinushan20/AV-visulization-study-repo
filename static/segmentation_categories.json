@@ -1,0 +1,71 @@
+{
+    "colors": {
+        "bicycle": [
+            20,
+            137,
+            210
+        ],
+        "bus": [
+            50,
+            209,
+            96
+        ],
+        "car": [
+            102,
+            197,
+            202
+        ],
+        "motorcycle": [
+            160,
+            123,
+            89
+        ],
+        "person": [
+            125,
+            56,
+            113
+        ],
+        "pole": [
+            33,
+            93,
+            156
+        ],
+        "rider": [
+            8,
+            120,
+            20
+        ],
+        "traffic light": [
+            94,
+            9,
+            97
+        ],
+        "traffic sign": [
+            85,
+            242,
+            219
+        ],
+        "train": [
+            98,
+            246,
+            246
+        ],
+        "truck": [
+            85,
+            113,
+            214
+        ]
+    },
+"combined_categories": {
+  "people": ["person", "rider", "motorcycle", "bicycle"],
+  "vehicles": ["car", "bus", "truck", "train"],
+  "traffic_signs": ["traffic sign", "traffic light", "pole"]
+},
+
+"visible_categories": {
+  "vehicles":     {"r":[0,255],"g":[0,255],"b":[0,255],"a":[26,255],"a_cut":0},
+  "people":       {"r":[0,255],"g":[0,255],"b":[0,255],"a":[26,255],"a_cut":0},
+  "traffic_signs":{"r":[0,255],"g":[0,255],"b":[0,255],"a":[26,255],"a_cut":0}
+}
+
+}

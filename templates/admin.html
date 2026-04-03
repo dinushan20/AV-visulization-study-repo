@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windshield HUD Admin</title>
+    <!-- Bootstrap-->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- CSS Styles-->
+    <style>
+        body, html {
+            min-height: 100%;
+            width: 100%;
+            font-family: Arial, sans-serif;
+            background-color: rgb(30, 30, 30);
+        }
+        .container {
+            position: relative;
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .titel {
+            color: rgb(255, 255, 255);
+            font-size: 2.5vw;
+            margin: 10px;
+        }
+        .text {
+            color: rgb(200, 200, 200);
+            font-size: 1.2vw;
+            margin-top: 1vh;
+            margin-bottom: 1vh;
+            text-align: center;
+        }
+        .video-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+        }
+        .video-wrapper {
+            max-width: 40%;
+            margin-bottom: 1px;
+        }
+        .video-wrapper video {
+            width: 100%;
+            height: auto;
+        }
+
+        .form-check-label {
+            color: white;
+        }
+
+        .btn-primary {
+            background-color: rgb(66, 155, 163);
+            color: rgb(255, 255, 255);
+            border: none;
+            font-size: 1.7vw;
+            margin: 0 auto;
+            line-height: 1.3;
+        }
+        .btn-primary:hover {
+            background-color: rgb(37, 84, 87);
+            border: none;
+            color: rgb(200, 200, 200);
+        }
+        .custom-btn.btn-primary:active {
+            background-color: rgb(19, 45, 46);
+            border: none;
+            color: rgb(150, 150, 150);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div style="margin-top: 2vw;"></div>
+
+        <h1 class="titel">Results</h1>
+        <p class="text">Here you can download the results of the study. The csv contains the name of the video file as well as the values of the parameters that the optimizer considered to be the best possible. For more info check the Readme</p>
+        <a class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" href="{{ url_for('static', filename='results/results.csv') }}" download="results.csv">download results</a>
+
+        <div style="margin-top: 5vw;"></div>
+
+        <h1 class="titel">Upload video</h1>
+        <div id="drop_zone" style="border: 2px dashed #ccc; padding: 20px; margin-bottom: 25px; margin-top: 10px; border-radius: 1vw">
+            <p class="text">To upload more videos, drag them onto this field or click to select a file. After uploading, it may take a few hours for the video to be processed, after which it will appear in the list below.</p>
+            <input type="file" id="file_input" name="file" accept="video/*" style="display: none;" multiple>
+        </div>
+
+        <div style="margin-top: 1.5vw;"></div>
+
+        <h1 class="titel">Available videos</h1>
+        <p class="text">Here you can see the uploaded and segmented files. You can select the order in which the videos are to be displayed to users. After the last video, the first video is shown again. Alternatively, you can also select ‘not included’ to remove a video from the study.</p>
+        <form id="videoOrderForm">
+            <div class="video-container">
+                {% for video_file in video_files %}
+                    <div class="video-wrapper">
+                        <p class="text">{{ video_file }}</p>
+                        <video controls>
+                            <source src="{{ url_for('static', filename='orig_videos/' + video_file) }}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                        <div style="display: flex; flex-direction: column; align-items: center; margin-top: 5px;">
+                            <select id="order_select_{{ loop.index }}" class="form-select" style="width: 200px;" name="order_{{ video_file }}">
+                                <option value="nicht enthalten" 
+                                    {% if selected_videos.get(video_file, 'nicht enthalten') == 'nicht enthalten' %} 
+                                        selected 
+                                    {% endif %}>
+                                    not included
+                                </option>                        
+                                {% for i in range(1, video_files|length + 1) %}
+                                    <option value="{{ i }}" 
+                                        {% if selected_videos.get(video_file, 'nicht enthalten') == i|string %} 
+                                            selected 
+                                        {% endif %}>
+                                        {{ i }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button type="button" class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" onclick="saveVideoOrder()">save video selection</button>
+            </div>
+        </form>
+
+        <div style="margin-top: 8vw;"></div>
+
+        <h1 class="titel">Video playback mode</h1>
+        <p class="text">There are two different modes for playing the video. In skippable mode, the user can jump back and forth in the video and skip to the rating at any time. They can also return to the video again and again during the rating and then skip to different moments in the video. In the second mode, the user must watch the entire video before being allowed to rate it. They are then also not allowed to skip back and forth in the video. In this case, the user cannot return to the video from the questionnaire either.</p>
+        <form id="skipableForm">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" id="skipable_yes" name="skipable" value="True" {% if skipable %} checked {% endif %}>
+                <label class="form-check-label" for="skipable_yes">videos skippable</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" id="skipable_no" name="skipable" value="False" {% if not skipable %} checked {% endif %}>
+                <label class="form-check-label" for="skipable_no">not skippable</label>
+            </div>
+
+            <button type="button" class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" onclick="saveSkipable()">save video mode</button>
+        </form>
+
+        <div style="margin-top: 8vw;"></div>
+
+        <h1 class="titel">Visualized categories</h1>
+        <p class="text">Here you can set which of the objects that are recognised in the video should be coloured. It can be helpful to colour different categories in the same colour (e.g. walls and houses). To create more of these merged categories, look in the json file static/segmentation_categories.json</p>
+        <form id="categoryForm">
+            {% for category in categories %}
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="{{ category }}" name="categories" value="{{ category }}" {% if category in visible_categories %} checked {% endif %}>
+                    <label class="form-check-label" for="{{ category }}" style="color: white;">
+                        {{ category }}
+                    </label>
+                </div>
+            {% endfor %}
+            <button type="button" class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" onclick="saveCategories()">save category selection</button>
+        </form>
+        
+        <div style="margin-top: 8vw;"></div>
+        
+        <h1 class="titel">Optimizer bounds for the categories</h1>
+        <p class="text">Here you can set the limits sperat for red, green, blue and alpha for all the categories clicked on above. The alpha cut of defines a value from which the category is no longer coloured if the optimizer sets a lower alpha value. Before the categories clicked on above can be edited, you must click on the save button. This is saved under static/segmentation_categories.json</p>
+        <form id="boundsForm">
+            {% for category in visible_categories %}
+                <p style="color: white;">{{category}}</p>
+                <div class="form-check mb-3">
+                    <div class="range-group">
+                        <label for="{{ category }}-r-min" style="color: white;">Rot form:</label>
+                        <input type="number" id="{{ category }}-r-min" name="{{ category }}-r-min" value="{{ bounds[category.split(' (')[0]]['r'][0] }}" min="0" max="255">
+                        <label for="{{ category }}-r-max" style="color: white;">to:</label>
+                        <input type="number" id="{{ category }}-r-max" name="{{ category }}-r-max" value="{{ bounds[category.split(' (')[0]]['r'][1] }}" min="0" max="255">
+                    </div>
+                    <div class="range-group">
+                        <label for="{{ category }}-g-min" style="color: white;">Grün from:</label>
+                        <input type="number" id="{{ category }}-g-min" name="{{ category }}-g-min" value="{{ bounds[category.split(' (')[0]]['g'][0] }}" min="0" max="255">
+                        <label for="{{ category }}-g-max" style="color: white;">to:</label>
+                        <input type="number" id="{{ category }}-g-max" name="{{ category }}-g-max" value="{{ bounds[category.split(' (')[0]]['g'][1] }}" min="0" max="255">
+                    </div>
+                    <div class="range-group">
+                        <label for="{{ category }}-b-min" style="color: white;">Blau from:</label>
+                        <input type="number" id="{{ category }}-b-min" name="{{ category }}-b-min" value="{{ bounds[category.split(' (')[0]]['b'][0] }}" min="0" max="255">
+                        <label for="{{ category }}-b-max" style="color: white;">to:</label>
+                        <input type="number" id="{{ category }}-b-max" name="{{ category }}-b-max" value="{{ bounds[category.split(' (')[0]]['b'][1] }}" min="0" max="255">
+                    </div>
+                    <div class="range-group">
+                        <label for="{{ category }}-a-min" style="color: white;">Alpha from:</label>
+                        <input type="number" id="{{ category }}-a-min" name="{{ category }}-a-min" value="{{ bounds[category.split(' (')[0]]['a'][0] }}" min="0" max="255">
+                        <label for="{{ category }}-a-max" style="color: white;">to:</label>
+                        <input type="number" id="{{ category }}-a-max" name="{{ category }}-a-max" value="{{ bounds[category.split(' (')[0]]['a'][1] }}" min="0" max="255">
+                    </div>
+                    <div class="range-group">
+                        <label for="{{ category }}-a-cut" style="color: white;">Alpha cut of:</label>
+                        <input type="number" id="{{ category }}-a-cut" name="{{ category }}-a-cut" value="{{ bounds[category.split(' (')[0]]['a_cut'] }}" min="0" max="255">
+                    </div>
+                </div>
+            {% endfor %}
+            <button type="button" class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" onclick="saveBounds()">save bounds</button>
+        </form>
+
+        <div style="margin-top: 8vw;"></div>
+
+        <h1 class="titel">Optimizer settings</h1>
+        <p class="text">Here you can set the parameters of the optimizer. This is a multi-objective optimizer that has a red, green, blue and alpha value as a parameter for each of the categories selected above and attempts to optimise the six slider values Trust, Understanding, Mentalload, Safety, Aesthetics and Acceptance.</p>
+        <form id="optimizerForm" class="optimizer-form">
+            <div class="form-group">
+                <label for="seed" style="color: white;">random seed:</label>
+                <input type="number" id="seed" name="seed" class="form-control" value="{{ opt_settings['seed'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="num_initial_samples" style="color: white;">num initial samples:</label>
+                <input type="number" id="num_initial_samples" name="num_initial_samples" class="form-control" value="{{ opt_settings['num_initial_samples'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="num_iterations" style="color: white;">num iterations:</label>
+                <input type="number" id="num_iterations" name="num_iterations" class="form-control" value="{{ opt_settings['num_iterations'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="batch_size" style="color: white;">batch size:</label>
+                <input type="number" id="batch_size" name="batch_size" class="form-control" value="{{ opt_settings['batch_size'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="num_restart" style="color: white;">num restarts:</label>
+                <input type="number" id="num_restart" name="num_restart" class="form-control" value="{{ opt_settings['num_restart'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="raw_samples" style="color: white;">raw samples:</label>
+                <input type="number" id="raw_samples" name="raw_samples" class="form-control" value="{{ opt_settings['raw_samples'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="mc_samples" style="color: white;">mc samples:</label>
+                <input type="number" id="mc_samples" name="mc_samples" class="form-control" value="{{ opt_settings['mc_samples'] }}" required>
+            </div>
+            <button type="button" class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" onclick="saveOptimizerSettings()">save optimizer settings</button>
+        </form>
+        
+        <div style="margin-top: 15vw;"></div>
+
+    </div>
+
+    <script>
+        var dropZone = document.getElementById('drop_zone');
+        var fileInput = document.getElementById('file_input');
+
+        dropZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            dropZone.style.backgroundColor = '#255457';
+        });
+
+        dropZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            dropZone.style.backgroundColor = '';
+        });
+
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.style.backgroundColor = '';
+            var files = e.dataTransfer.files;
+            fileInput.files = files;
+            uploadFiles();
+        });
+
+        dropZone.addEventListener('click', function() {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', function() {
+            uploadFiles();
+        });
+
+        function uploadFiles() {
+            var files = fileInput.files;
+            var formData = new FormData();
+
+            for (var i = 0; i < files.length; i++) {
+                formData.append('file', files[i]);
+            }
+
+            fetch('/admin/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                }
+                throw new Error('Network response was not ok.');
+            })
+            .then(data => {
+                console.log('Response from server:', data);
+            })
+            .catch(error => {
+                console.error('There was a problem with the fetch operation:', error);
+            });
+        }
+        
+        function saveVideoOrder() {
+            var form = document.getElementById('videoOrderForm');
+            var formData = new FormData(form);
+
+            fetch('/admin/update_video_selection', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                }
+                throw new Error('Network response was not ok.');
+            })
+            .then(data => {
+                window.location.reload();
+                console.log('Video order saved:', data);
+            })
+            .catch(error => {
+                console.error('There was a problem with the fetch operation:', error);
+            });
+        }
+
+        function saveSkipable() {
+            const form = document.getElementById('skipableForm');
+            const formData = new FormData(form);
+            const skipable = formData.get('skipable');
+
+            fetch('/admin/save_skipable', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ skipable: skipable })
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                }
+                throw new Error('Network response was not ok.');
+            })
+            .then(data => {
+                window.location.reload();
+                console.log('Skipable setting saved:', data);
+            })
+            .catch(error => {
+                console.error('There was a problem with the fetch operation:', error);
+            });
+        }
+        
+        function saveCategories() {
+            var checkboxes = document.querySelectorAll('input[name="categories"]:checked');
+            var selectedCategories = [];
+            checkboxes.forEach((checkbox) => {
+                selectedCategories.push(checkbox.value);
+            });
+
+            fetch('/admin/save_categories', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ categories: selectedCategories })
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                }
+                throw new Error('Network response was not ok.');
+            })
+            .then(data => {
+                window.location.reload();
+                console.log('Selected categories saved:', data);
+            })
+            .catch(error => {
+                console.error('There was a problem with the fetch operation:', error);
+            });
+        }
+
+        function saveBounds() {
+            var form = document.getElementById('boundsForm');
+            var formData = new FormData(form);
+            const bounds = {};
+
+            formData.forEach((value, key) => {
+                const [category, color, range] = key.split('-');
+                if (color === 'a' && range === 'cut') {
+                    if (!bounds[category]) {
+                        bounds[category] = { r: [], g: [], b: [], a:[], a_cut: 0 };
+                    }
+                    bounds[category]['a_cut'] = parseInt(value);
+                } else {
+                    if (!bounds[category]) {
+                        bounds[category] = { r: [], g: [], b: [], a:[], a_cut: 0 };
+                    }
+                    bounds[category][color][range === 'min' ? 0 : 1] = parseInt(value);
+                }
+            });
+
+            fetch('/admin/save_bounds', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(bounds)
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                }
+                throw new Error('Network response was not ok.');
+            })
+            .then(data => {
+                window.location.reload();
+                console.log('Selected bounds saved:', data);
+            })
+            .catch(error => {
+                console.error('There was a problem with the fetch operation:', error);
+            });
+        }
+
+        function saveOptimizerSettings() {
+            const form = document.getElementById('optimizerForm');
+            const formData = new FormData(form);
+            const settings = {};
+
+            formData.forEach((value, key) => {
+                settings[key] = parseInt(value);
+            });
+
+            fetch('/admin/save_optimizer_settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(settings)
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                }
+                throw new Error('Network response was not ok.');
+            })
+            .then(data => {
+                window.location.reload();
+                console.log('Optimizer settings saved:', data);
+            })
+            .catch(error => {
+                console.error('There was a problem with the fetch operation:', error);
+            });
+        }
+    </script>
+</body>
+</html>

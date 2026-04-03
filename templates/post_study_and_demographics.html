@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Post-Study Questionnaire</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  />
+
+  <style>
+    :root{
+      --bg: rgb(4, 5, 8);
+      --text: rgb(255, 255, 255);
+      --muted: rgb(200, 200, 200);
+      --muted2: rgb(160, 160, 160);
+      --accent: rgb(20, 157, 230);
+      --danger: rgb(221, 72, 72);
+      --maxw: 900px;
+      --line: rgba(255,255,255,0.12);
+    }
+
+    html, body{ height: 100%; }
+
+    body{
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-y: auto;
+    }
+
+    .page{
+      width: min(1100px, 92vw);
+      padding: 5vh 0 6vh 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .header{
+      width: 100%;
+      max-width: var(--maxw);
+      text-align: center;
+      margin-top: 1vh;
+    }
+
+    .titel{
+      font-size: clamp(22px, 2.2vw, 34px);
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .step-badge{
+      margin-top: 14px;
+      color: var(--muted2);
+      font-size: clamp(12px, 0.95vw, 14px);
+    }
+
+    .qblock{
+      width: 100%;
+      max-width: var(--maxw);
+      margin-top: 10vh;
+    }
+
+
+
+    .question{
+      font-size: clamp(14px, 1.15vw, 18px);
+      font-weight: 500;
+      line-height: 1.35;
+      margin: 0 0 10px 0;
+      text-align: left;
+    }
+
+    .reqstar{
+      color: var(--danger);
+      margin-left: 6px;
+      font-weight: 700;
+    }
+
+    .hint{
+      margin-top: 8px;
+      color: var(--muted2);
+      font-size: clamp(12px, 0.95vw, 14px);
+      line-height: 1.35;
+      text-align: left;
+    }
+
+    .radio-options{
+      display: grid;
+      align-items: start;
+      width: 100%;
+      gap: 0;
+    }
+    .radio-options.cols-3{ grid-template-columns: repeat(3, 1fr); }
+    .radio-options.cols-4{ grid-template-columns: repeat(4, 1fr); }
+    .radio-options.cols-5{ grid-template-columns: repeat(5, 1fr); }
+
+    .form-check{
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .form-check-input{
+      cursor: pointer;
+      transform: scale(1.5);
+      margin: 0.55em 0 0 0;
+      accent-color: var(--accent);
+    }
+
+    .form-check .form-check-input{ margin-left: 0 !important; }
+
+    .option-label{
+      margin-top: 0.45rem;
+      color: var(--muted);
+      font-size: clamp(11px, 0.95vw, 13px);
+      line-height: 1.1;
+      text-align: center;
+      padding: 0 6px;
+      white-space: normal;
+    }
+
+    input[type="number"], input[type="text"]{
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: clamp(13px, 1.0vw, 16px);
+      outline: none;
+    }
+
+    input[type="number"]:focus, input[type="text"]:focus{
+      border-color: rgba(20, 157, 230, 0.75);
+      box-shadow: 0 0 0 3px rgba(20, 157, 230, 0.18);
+    }
+
+    textarea{
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      padding: 14px 14px;
+      font-size: clamp(13px, 1.0vw, 16px);
+      line-height: 1.35;
+      outline: none;
+      resize: vertical;
+      min-height: 140px;
+    }
+
+    textarea:focus{
+      border-color: rgba(20, 157, 230, 0.75);
+      box-shadow: 0 0 0 3px rgba(20, 157, 230, 0.18);
+    }
+
+    .subfield{
+      margin-top: 12px;
+      display: none;
+    }
+
+    .footer-actions{
+      width: 100%;
+      max-width: var(--maxw);
+      margin-top: 5vh;
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary{
+      background-color: var(--accent);
+      border: none;
+      color: var(--text);
+      font-size: clamp(16px, 1.35vw, 20px);
+      padding: 14px 36px;
+      border-radius: 999px;
+    }
+
+    .btn-primary:hover{
+      background-color: rgb(37, 84, 87);
+      color: var(--muted);
+    }
+
+    .btn-primary:disabled{
+      background-color: #888;
+      color: #ccc;
+      cursor: not-allowed;
+      opacity: 0.8;
+    }
+
+    .btn-secondary{
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--text);
+      font-size: clamp(16px, 1.35vw, 20px);
+      padding: 14px 28px;
+      border-radius: 999px;
+    }
+
+    .btn-secondary:hover{
+      background: rgba(255,255,255,0.16);
+      color: var(--muted);
+    }
+
+    .warningText{
+      width: 100%;
+      max-width: var(--maxw);
+      text-align: center;
+      color: var(--danger);
+      margin-top: 14px;
+      font-size: clamp(12px, 1.05vw, 14px);
+      display: none;
+    }
+
+    #overlay{
+      position: fixed;
+      inset: 0;
+      display: none;
+      background-color: rgba(0,0,0,0.9);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .overlay-box{
+      text-align: center;
+      padding: 24px;
+    }
+
+    .overlay-title{
+      margin: 0;
+      font-weight: 700;
+      font-size: clamp(20px, 2.0vw, 30px);
+    }
+
+    .overlay-sub{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: clamp(13px, 1.1vw, 16px);
+    }
+
+    .spinner{
+      width: 60px;
+      height: 60px;
+      margin-bottom: 20px;
+    }
+
+    .step{ display: none; }
+    .step.active{ display: block; width: 100%; max-width: var(--maxw); }
+  </style>
+</head>
+
+<body>
+
+  <div id="overlay">
+    <div class="overlay-box">
+      <div class="spinner-border text-light spinner" role="status" aria-hidden="true"></div>
+      <h2 class="overlay-title">Submitting your answers</h2>
+      <div class="overlay-sub">Please wait</div>
+    </div>
+  </div>
+
+  <main class="page">
+
+    <header class="header">
+      
+      <p class="untertitel">
+        Please complete the final questions. Mandatory questions are marked with an asterisk.
+      </p>
+      <div id="stepBadge" class="step-badge">Part 1 of 2</div>
+    </header>
+
+    <section id="step1" class="step active">
+      <div class="qblock">
+        <p class="question">
+          Here you can enter any comment about the visualization windshield overlays, the automatic design system, and/or the study in general.
+          <span class="reqstar">*</span>
+        </p>
+        <textarea id="post_study_comment" placeholder="Type your comment here (you can enter N/A if you have no comment)"></textarea>
+        <div class="hint">This field is required. If you have no comment, please enter “N/A”.</div>
+      </div>
+
+      <div id="warningStep1" class="warningText">Please answer all questions to continue.</div>
+
+      <div class="footer-actions">
+        <button id="nextBtn" class="btn btn-primary" type="button" disabled>Continue</button>
+      </div>
+    </section>
+
+    <section id="step2" class="step">
+      <div class="qblock">
+        <p class="question">How old are you?<span class="reqstar">*</span></p>
+        <input id="age" type="number" inputmode="numeric" min="0" max="100" placeholder="Years (e.g., 26)">
+      </div>
+
+      <div class="qblock with-divider">
+        <p class="question">What is your gender?<span class="reqstar">*</span></p>
+        <div class="radio-options cols-5">
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="gender" value="female">
+            <span class="option-label">Female</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="gender" value="male">
+            <span class="option-label">Male</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="gender" value="non_binary">
+            <span class="option-label">Non-binary</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="gender" value="prefer_not_to_say">
+            <span class="option-label">Prefer not to say</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="gender" value="self_describe">
+            <span class="option-label">Self-describe</span>
+          </label>
+        </div>
+
+        <div id="genderSelfWrap" class="subfield">
+          <input id="gender_self" type="text" placeholder="Self-describe">
+          <div class="hint">Only needed if you selected “Self-describe”.</div>
+        </div>
+      </div>
+
+      <div class="qblock with-divider">
+        <p class="question">What is your highest completed level of education?<span class="reqstar">*</span></p>
+        <div class="radio-options cols-3" style="row-gap: 18px;">
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="education" value="secondary_school">
+            <span class="option-label">Secondary school</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="education" value="vocational_training">
+            <span class="option-label">Vocational training</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="education" value="bachelor">
+            <span class="option-label">Bachelor’s degree</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="education" value="master">
+            <span class="option-label">Master’s degree</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="education" value="doctorate">
+            <span class="option-label">Doctorate</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="education" value="other">
+            <span class="option-label">Other</span>
+          </label>
+        </div>
+
+        <div id="eduOtherWrap" class="subfield">
+          <input id="education_other" type="text" placeholder="Other">
+        </div>
+      </div>
+
+      <div class="qblock with-divider">
+        <p class="question">How long have you had a driver's license?<span class="reqstar">*</span><div class="hint">Enter the number of years. If less than 1 year, enter 1. If you do not have a driver’s license, enter 0.</div></p>
+        <input id="license_years" type="number" inputmode="numeric" min="0" max="100" placeholder="Years (e.g., 4)">
+        
+      </div>
+
+      <div class="qblock with-divider">
+        <p class="question">Which best describes your vision?<span class="reqstar">*</span></p>
+        <div class="radio-options cols-4">
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="vision" value="normal_without_correction">
+            <span class="option-label">Normal vision without correction</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="vision" value="corrected_to_normal">
+            <span class="option-label">Corrected-to-normal vision (with glasses or contact lenses)</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="vision" value="not_corrected_to_normal">
+            <span class="option-label">Not corrected-to-normal vision</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="vision" value="not_sure">
+            <span class="option-label">Not sure</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="qblock with-divider">
+        <p class="question">Have you ever been diagnosed with a color vision deficiency (e.g., red–green color blindness)?<span class="reqstar">*</span></p>
+        <div class="radio-options cols-3">
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="color_vision_def" value="yes">
+            <span class="option-label">Yes</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="color_vision_def" value="no">
+            <span class="option-label">No</span>
+          </label>
+          <label class="form-check">
+            <input class="form-check-input" type="radio" name="color_vision_def" value="not_sure">
+            <span class="option-label">Not sure</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="warningStep2" class="warningText">Please answer all required questions to finish.</div>
+
+      <div class="footer-actions">
+        <button id="backBtn" class="btn btn-secondary" type="button">Back</button>
+        <button id="submitBtn" class="btn btn-primary" type="button" disabled>Finish</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const overlay = document.getElementById("overlay");
+
+    const stepBadge = document.getElementById("stepBadge");
+    const step1 = document.getElementById("step1");
+    const step2 = document.getElementById("step2");
+
+    const nextBtn = document.getElementById("nextBtn");
+    const backBtn = document.getElementById("backBtn");
+    const submitBtn = document.getElementById("submitBtn");
+
+    const warningStep1 = document.getElementById("warningStep1");
+    const warningStep2 = document.getElementById("warningStep2");
+
+    const genderSelfWrap = document.getElementById("genderSelfWrap");
+    const eduOtherWrap = document.getElementById("eduOtherWrap");
+
+    const postStudyComment = document.getElementById("post_study_comment");
+    const ageInput = document.getElementById("age");
+    const licenseInput = document.getElementById("license_years");
+    const genderSelfInput = document.getElementById("gender_self");
+    const eduOtherInput = document.getElementById("education_other");
+
+    function getCheckedValue(name){
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      return el ? el.value : null;
+    }
+
+    function showStep(n){
+      if (n === 1){
+        step1.classList.add("active");
+        step2.classList.remove("active");
+        stepBadge.textContent = "Part 1 of 2";
+        window.scrollTo({ top: 0, behavior: "instant" });
+      } else {
+        step2.classList.add("active");
+        step1.classList.remove("active");
+        stepBadge.textContent = "Part 2 of 2";
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    }
+
+    function validateStep1(){
+      const commentOk = postStudyComment.value.trim().length > 0;
+      const ok = commentOk;
+      nextBtn.disabled = !ok;
+      warningStep1.style.display = ok ? "none" : "block";
+      return ok;
+    }
+
+    function updateConditionalFields(){
+      const gender = getCheckedValue("gender");
+      genderSelfWrap.style.display = (gender === "self_describe") ? "block" : "none";
+      if (gender !== "self_describe") genderSelfInput.value = "";
+
+      const edu = getCheckedValue("education");
+      eduOtherWrap.style.display = (edu === "other") ? "block" : "none";
+      if (edu !== "other") eduOtherInput.value = "";
+    }
+
+    function validateStep2(){
+      updateConditionalFields();
+
+      const age = ageInput.value.trim();
+      const ageNum = age === "" ? NaN : Number(age);
+
+      const license = licenseInput.value.trim();
+      const licenseNum = license === "" ? NaN : Number(license);
+
+      const gender = getCheckedValue("gender");
+      const education = getCheckedValue("education");
+      const vision = getCheckedValue("vision");
+      const colorDef = getCheckedValue("color_vision_def");
+
+      const genderSelfOk = (gender !== "self_describe") || (genderSelfInput.value.trim().length > 0);
+      const eduOtherOk = (education !== "other") || (eduOtherInput.value.trim().length > 0);
+
+      const ageOk = Number.isFinite(ageNum) && ageNum >= 0 && ageNum <= 100;
+      const licenseOk = Number.isFinite(licenseNum) && licenseNum >= 0 && licenseNum <= 100;
+
+      const ok = ageOk && licenseOk && !!gender && genderSelfOk && !!education && eduOtherOk && !!vision && !!colorDef;
+
+      submitBtn.disabled = !ok;
+      warningStep2.style.display = ok ? "none" : "block";
+      return ok;
+    }
+
+    document.querySelectorAll('input[type="radio"]').forEach((el) => {
+      el.addEventListener("change", () => {
+        validateStep1();
+        validateStep2();
+      });
+    });
+
+    postStudyComment.addEventListener("input", validateStep1);
+
+    [ageInput, licenseInput, genderSelfInput, eduOtherInput].forEach((el) => {
+      el.addEventListener("input", validateStep2);
+      el.addEventListener("blur", validateStep2);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (!validateStep1()) return;
+      showStep(2);
+      validateStep2();
+    });
+
+    backBtn.addEventListener("click", () => {
+      showStep(1);
+      validateStep1();
+    });
+
+    function collectAllAnswers(){
+      return {
+        post_study_comment: postStudyComment.value.trim(),
+        age: ageInput.value.trim(),
+        gender: getCheckedValue("gender"),
+        gender_self: genderSelfInput.value.trim(),
+        education: getCheckedValue("education"),
+        education_other: eduOtherInput.value.trim(),
+        license_years: licenseInput.value.trim(),
+        vision: getCheckedValue("vision"),
+        color_vision_def: getCheckedValue("color_vision_def")
+      };
+    }
+
+    submitBtn.addEventListener("click", async () => {
+      if (!validateStep2()) return;
+
+      overlay.style.display = "flex";
+      submitBtn.disabled = true;
+      warningStep2.style.display = "none";
+
+      const payload = collectAllAnswers();
+
+      try {
+        const res = await fetch("/submit_post_study", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.status !== "ok" || !data.next) {
+          throw new Error(data.message || "Submission failed");
+        }
+
+        window.location.assign(data.next);
+      } catch (err) {
+        console.error(err);
+        overlay.style.display = "none";
+        submitBtn.disabled = false;
+        warningStep2.textContent = "Error saving answers. Please try again.";
+        warningStep2.style.display = "block";
+      }
+    });
+
+    window.addEventListener("load", () => {
+      showStep(1);
+      updateConditionalFields();
+      validateStep1();
+      validateStep2();
+    });
+  </script>
+
+</body>
+</html>

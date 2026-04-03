@@ -1,0 +1,46 @@
+{
+  "high": {
+    "output_path": "static/static_precolored\\morning_video_01_R_high.mp4",
+    "frames_written": 1911,
+    "mid_rgb": {
+      "vehicles": [
+        28,
+        105,
+        227
+      ],
+      "people": [
+        255,
+        0,
+        0
+      ],
+      "traffic_signs": [
+        222,
+        187,
+        25
+      ]
+    },
+    "mid_alpha": 140
+  },
+  "competitor": {
+    "output_path": "static/static_precolored\\morning_video_01_R_competitor.mp4",
+    "frames_written": 1911,
+    "mid_rgb": {
+      "vehicles": [
+        28,
+        105,
+        227
+      ],
+      "people": [
+        255,
+        0,
+        0
+      ],
+      "traffic_signs": [
+        222,
+        187,
+        25
+      ]
+    },
+    "mid_alpha": 140
+  }
+}

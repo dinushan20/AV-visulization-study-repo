@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="" />
+    <meta name="author" content="" />
+    <title>Windshield HUD Rating</title>
+    <!-- Bootstrap-->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- CSS Styles-->
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background-color: rgb(4, 5, 8);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: auto;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2.5vh 0;
+        }
+        
+        .content {
+            text-align: center;
+            max-width: 80%;
+            margin-top: 3vh;
+        }
+    
+        .titel {
+            color: rgb(255, 255, 255);
+            font-size: 2.5vw;
+            margin: 0 auto;
+        }
+
+        .untertitel {
+            color: rgb(200, 200, 200);
+            font-size: 1.2vw;
+            line-height: 1.3;
+            margin-top: 1vh;
+        }
+
+        .question_top {
+            color: rgb(255, 255, 255);
+            font-size: 1.75vw;
+            line-height: 1.3;
+            margin-top: 8vh;
+            margin-bottom: 0.75vh;
+        }
+
+        .question {
+            color: rgb(255, 255, 255);
+            font-size: 1.75vw;
+            line-height: 1.3;
+            margin-top: 7vh;
+            margin-bottom: 4vh;
+        }
+
+        .info-text {
+            color: rgb(221, 72, 72);
+            font-size: 1.2vw;
+            line-height: 1.3;
+            margin-top: 1vh;
+        }
+    
+        .btn-primary, .btn-back {
+            background-color: rgb(66, 155, 163);
+            color: rgb(255, 255, 255);
+            border: none;
+            font-size: 1.75vw;
+            line-height: 1.3;
+        }
+    
+        .btn-primary:hover, .btn-back:hover {
+            background-color: rgb(37, 84, 87);
+            color: rgb(200, 200, 200);
+        }
+    
+        .custom-btn:active {
+            background-color: rgb(19, 45, 46);
+            color: rgb(150, 150, 150);
+        }
+    
+        .btn-primary:disabled {
+            background-color: #888;
+            color: #ccc;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+    
+        .radio-group {
+            width: 80%;
+            margin-top: 10vh;
+            text-align: center;
+            color: white;
+        }
+    
+        .radio-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .slider-group {
+            width: 80%;
+            margin-top: 10vh;
+            text-align: center;
+            color: white;
+        }
+    
+        .form-check {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-grow: 1;
+        }
+    
+        .form-check-input {
+            transform: scale(1.5);
+            margin: 0.5em;
+        }
+    
+        .radio-labels {
+            position: relative;
+            width: 100%;
+            margin-top: 0.5vh;
+        }
+    
+        .radio-label-left, .radio-label-right, .radio-label-left_2, .radio-label-right_2, .radio-label-left_3, .radio-label-right_3 {
+            position: absolute;
+            transform: translateX(-50%);
+            text-align: center;
+            font-size: 1.2vw;
+        }
+    
+        .radio-label-left {
+            left: 10%;
+        }
+        .radio-label-right {
+            left: 90%;
+        }
+
+        .radio-label-left_2 {
+            left: 7.14%;
+        }
+        .radio-label-right_2 {
+            left: 92.86%;
+        }
+
+        .radio-label-left_3 {
+            left: 1%;
+        }
+        .radio-label-right_3 {
+            left: 99%;
+        }
+    
+        #overlay {
+            position: fixed;
+            display: none;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+    
+        .spinner-container {
+            text-align: center;
+        }
+    
+        .spinner {
+            width: 5vw;
+            height: 5vw;
+            margin-bottom: 3vh;
+        }
+    
+        #floating-back-button {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            z-index: 1000;
+        }
+				
+        .titel_overlay {
+            color: rgb(255, 255, 255);
+            font-size: 2.5vw;
+            margin: 0 auto;
+        }
+        .untertitel_overlay {
+            color: rgb(200, 200, 200);
+            font-size: 1.2vw;
+            margin: 0 auto;
+            line-height: 1.3;
+            margin-top: 1vh;
+        }
+    
+    </style>
+    
+</head>
+<body>
+
+    {% if skipable %}
+    <div id="floating-back-button">
+        <a href="#" id="backToVideo" class="btn btn-back rounded-pill btn-lg mt-2 custom-btn">back to the video</a>
+    </div>
+    {% endif %}
+
+    <div id="overlay">
+        <div class="spinner-container">
+            <div class="spinner-border text-light spinner" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="overlay-text">
+                <h1 class="titel_overlay">Video is being prepared</h1>
+                <p class="untertitel_overlay">Please wait while the video is being prepared</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="content">
+            <h1 class="titel">Video rating</h1>
+            <p class="untertitel">
+                Rate the video in the various categories.Based on your feedback, you will then receive
+                you will either receive another video customised to your preferences or your participation will be closed.
+            </p>
+        </div>
+
+
+
+       <!-- Trust Belastung -->
+        <div class="slider-group">
+                    <h2 class="question_top">I trust the automated vehicle: <span id="trustSliderValue">10</span></h2>
+            <input type="range" name="trust_slider" class="form-range" min="0" max="100" value="10"
+                oninput="document.getElementById('trustSliderValue').textContent = this.value;">
+            <div class="radio-labels">
+                <span class="radio-label-left_3">0</span>
+                <span class="radio-label-right_3">100</span>
+            </div>
+        </div>
+
+
+
+
+        <!-- Vertrauen 2 -->
+        <!-- <div class="radio-group">
+            <h2 class="question">I can rely on the automated vehicle:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="vertrauen2" id="vertrauen2_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="vertrauen2" id="vertrauen2_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="vertrauen2" id="vertrauen2_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="vertrauen2" id="vertrauen2_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="vertrauen2" id="vertrauen2_5" value="4">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left">strongly<br>disagree</span>
+                <span class="radio-label-right">strongly<br>agree</span>
+            </div>
+        </div> -->
+
+        <!-- Verständnis 1 -->
+        <!-- <div class="radio-group">
+            <h2 class="question_top">The automated vehicle state was always clear to me:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis1" id="verstandnis1_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis1" id="verstandnis1_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis1" id="verstandnis1_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis1" id="verstandnis1_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis1" id="verstandnis1_5" value="4">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left">strongly<br>disagree</span>
+                <span class="radio-label-right">strongly<br>agree</span>
+            </div>
+        </div> -->
+
+        
+        <!-- <div class="radio-group">
+            <h2 class="question">The automated vehicle reacts unpredictably:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis2" id="verstandnis2_1" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis2" id="verstandnis2_2" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis2" id="verstandnis2_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis2" id="verstandnis2_4" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis2" id="verstandnis2_5" value="0">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left">strongly<br>disagree</span>
+                <span class="radio-label-right">strongly<br>agree</span>
+            </div>
+        </div> -->
+
+        <!-- Verständnis 3 -->
+        <!-- <div class="radio-group">
+            <h2 class="question">I was able to understand why things happened:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis3" id="verstandnis3_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis3" id="verstandnis3_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis3" id="verstandnis3_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis3" id="verstandnis3_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis3" id="verstandnis3_5" value="4">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left">strongly<br>disagree</span>
+                <span class="radio-label-right">strongly<br>agree</span>
+            </div>
+        </div> -->
+
+
+        <!-- Verständnis 4 -->
+        <!-- <div class="radio-group">
+            <h2 class="question">It's difficult to identify what the automated vehicle will do next:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis4" id="verstandnis4_1" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis4" id="verstandnis4_2" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis4" id="verstandnis4_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis4" id="verstandnis4_4" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="verstandnis4" id="verstandnis4_5" value="0">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left">strongly<br>disagree</span>
+                <span class="radio-label-right">strongly<br>agree</span>
+            </div>
+        </div> -->
+
+        <!-- Mentale Belastung -->
+        <div class="slider-group">
+            <h2 class="question_top">Mental Demand: How mentally demanding was the task: <span id="mentalSliderValue">10</span></h2>
+<input type="range" name="mentalload1" class="form-range" min="1" max="20" value="10"
+       oninput="document.getElementById('mentalSliderValue').textContent = this.value;">
+
+            <div class="radio-labels">
+                <span class="radio-label-left_3">very<br>low</span>
+                <span class="radio-label-right_3">very<br>high</span>
+            </div>
+        </div>
+
+        <!-- Sicherheit 1 -->
+        <!-- <div class="radio-group">
+            <h2 class="question_top">How would you estimate your current emotional state?</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit1" id="sicherheit1_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit1" id="sicherheit1_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit1" id="sicherheit1_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit1" id="sicherheit1_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit1" id="sicherheit1_5" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit1" id="sicherheit1_6" value="5">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit1" id="sicherheit1_7" value="6">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left_2">anxious</span>
+                <span class="radio-label-right_2">relaxed</span>
+            </div>
+        </div> -->
+
+        <!-- Sicherheit 2 -->
+        <!-- <div class="radio-group">
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit2" id="sicherheit2_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit2" id="sicherheit2_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit2" id="sicherheit2_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit2" id="sicherheit2_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit2" id="sicherheit2_5" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit2" id="sicherheit2_6" value="5">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit2" id="sicherheit2_7" value="6">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left_2">agitated</span>
+                <span class="radio-label-right_2">calm</span>
+            </div>
+        </div> -->
+
+
+        <!-- Sicherheit 3 -->
+        <!-- <div class="radio-group">
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit3" id="sicherheit3_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit3" id="sicherheit3_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit3" id="sicherheit3_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit3" id="sicherheit3_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit3" id="sicherheit3_5" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit3" id="sicherheit3_6" value="5">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit3" id="sicherheit3_7" value="6">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left_2">unsafe</span>
+                <span class="radio-label-right_2">safe</span>
+            </div>
+        </div> -->
+
+
+        <!-- Sicherheit 4 -->
+        <!-- <div class="radio-group">
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit4" id="sicherheit4_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit4" id="sicherheit4_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit4" id="sicherheit4_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit4" id="sicherheit4_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit4" id="sicherheit4_5" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit4" id="sicherheit4_6" value="5">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="sicherheit4" id="sicherheit4_7" value="6">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left_2">timid</span>
+                <span class="radio-label-right_2">confident</span>
+            </div>
+        </div> -->
+
+
+        <!-- Ästhetik -->
+        <div class="radio-group">
+            <h2 class="question_top">I found the visualizations visually appealing:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="aesthetik" id="aesthetik_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="aesthetik" id="aesthetik_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="aesthetik" id="aesthetik_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="aesthetik" id="aesthetik_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="aesthetik" id="aesthetik_5" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="aesthetik" id="aesthetik_6" value="5">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="aesthetik" id="aesthetik_7" value="6">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left_2">strongly<br>disagree</span>
+                <span class="radio-label-right_2">strongly<br>agree</span>
+            </div>
+        </div>
+
+
+        <!-- Akzeptanz 1 -->
+        <!-- <div class="radio-group">
+            <h2 class="question_top">I find the visualizations of the automated vehicle useful:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz1" id="akzeptanz1_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz1" id="akzeptanz1_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz1" id="akzeptanz1_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz1" id="akzeptanz1_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz1" id="akzeptanz1_5" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz1" id="akzeptanz1_6" value="5">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz1" id="akzeptanz1_7" value="6">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left_2">strongly<br>disagree</span>
+                <span class="radio-label-right_2">strongly<br>agree</span>
+            </div>
+        </div> -->
+
+        <!-- Akzeptanz 2 -->
+        <!-- <div class="radio-group">
+            <h2 class="question">I find the visualizations of the automated vehicle satisfying:</h2>
+            <div class="radio-options">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz2" id="akzeptanz2_1" value="0">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz2" id="akzeptanz2_2" value="1">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz2" id="akzeptanz2_3" value="2">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz2" id="akzeptanz2_4" value="3">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz2" id="akzeptanz2_5" value="4">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz2" id="akzeptanz2_6" value="5">
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="akzeptanz2" id="akzeptanz2_7" value="6">
+                </div>
+            </div>
+            <div class="radio-labels">
+                <span class="radio-label-left_2">strongly<br>disagree</span>
+                <span class="radio-label-right_2">strongly<br>agree</span>
+            </div>
+        </div> -->
+
+
+        <div class="content">
+            <button id="submitBtn" class="btn btn-primary rounded-pill btn-lg mt-3 custom-btn" style="font-size: 1.5vw;" disabled>submit rating</button>
+            <p id="warningText" class="info-text">Please select something in each category.</p>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            var savedRatings = {{ session.get('ratings', {}) | tojson | safe }};
+            
+            if (Object.keys(savedRatings).length > 0) {  // Prüft, ob das Objekt nicht leer ist
+                Object.keys(savedRatings).forEach(function(key) {
+                    // Prüfen, ob es ein Radiobutton ist
+                    var radio = document.querySelector(`input[name="${key}"][value="${savedRatings[key]}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                    }
+
+                    // Prüfen, ob es sich um den Slider handelt
+                    var slider = document.querySelector(`input[type="range"][name="${key}"]`);
+                    if (slider) {
+                        slider.value = savedRatings[key];  // Setze den Slider auf den gespeicherten Wert
+                       if (slider.name === "trust_slider") {
+                        document.getElementById('trustSliderValue').textContent = slider.value;
+                        }
+                        if (slider.name === "mentalload1") {
+                        document.getElementById('mentalSliderValue').textContent = slider.value;
+                        }
+ // Aktualisiere den angezeigten Wert neben dem Slider
+                    }
+                });
+            }
+        };
+    </script>
+
+<script>
+    document.getElementById('submitBtn').addEventListener('click', function() {
+        var values = [];
+        
+        // 0: trust slider 0..100
+        values.push(parseInt(document.querySelector('input[type="range"][name="trust_slider"]').value));
+
+        // 1: mental demand slider 1..20
+        values.push(parseInt(document.querySelector('input[type="range"][name="mentalload1"]').value));
+
+        // 2: aesthetics radio 0..6
+        values.push(parseInt(document.querySelector('input[name="aesthetik"]:checked').value));
+
+        // Show overlay
+        document.getElementById('overlay').style.display = 'flex';
+
+        // Send values to server
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/process_sliders', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4 && xhr.status === 200) {
+                var response = JSON.parse(xhr.responseText);
+                if (response.message === 'Session finished') {
+                    window.location.href = '/thank_you';
+                } else if (response.message === 'Values received and processed successfully') {
+                    window.location.href = '/video';
+                }
+            }
+        };
+        xhr.send(JSON.stringify(values));
+    });
+</script>
+
+
+    <script>
+        document.getElementById('backToVideo').addEventListener('click', function(event) {
+            event.preventDefault(); // Verhindere die direkte Weiterleitung
+
+            // Sammle die Formulardaten
+            var formData = new FormData();
+            // ERstmal Daten von den Radiobuttons sammeln
+            document.querySelectorAll('input[type="radio"]:checked').forEach(function(radio) {
+                formData.append(radio.name, radio.value);
+            });
+            // Daten von dem Slider werden hier gesammelt
+            document.querySelectorAll('input[type="range"]').forEach(function(slider) {
+                formData.append(slider.name, slider.value);
+            });
+
+            // Sende die Daten per AJAX an den Server
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/return_to_video', true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4 && xhr.status === 200) {
+                    // Leite zur Videoseite weiter, nachdem die Daten gespeichert wurden
+                    window.location.href = "{{ url_for('video_page') }}";
+                }
+            };
+            xhr.send(formData);
+        });
+    </script>
+
+    <script>
+        // Funktion, um zu prüfen, ob in allen Radiobutton-Gruppen eine Auswahl getroffen wurde
+        function checkAllRadiosSelected() {
+            var radioGroups = document.querySelectorAll('.radio-group'); // Alle Radio-Gruppen
+            var allSelected = true; // Annahme: alle Radiobuttons sind ausgewählt
+
+            // Prüfe jede Gruppe, ob ein Radio-Button ausgewählt ist
+            radioGroups.forEach(function(group) {
+                var radios = group.querySelectorAll('input[type="radio"]');
+                var groupSelected = Array.from(radios).some(radio => radio.checked); // Überprüfe, ob in der Gruppe einer ausgewählt ist
+                if (!groupSelected) {
+                    allSelected = false; // Wenn keine Auswahl in dieser Gruppe, setze allSelected auf false
+                }
+            });
+
+            // Wenn in allen Gruppen ein Radiobutton ausgewählt ist, aktiviere den Button, ansonsten deaktiviere ihn
+            document.getElementById('submitBtn').disabled = !allSelected;
+            document.getElementById('warningText').style.display = allSelected ? 'none' : 'block';
+        }
+
+        // Event-Listener für alle Radiobuttons, um bei Änderung die Auswahl zu prüfen
+        var allRadios = document.querySelectorAll('input[type="radio"]');
+        allRadios.forEach(function(radio) {
+            radio.addEventListener('change', checkAllRadiosSelected);
+        });
+    </script>
+
+</body>
+</html>

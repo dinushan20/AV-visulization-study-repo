@@ -1,0 +1,52 @@
+__pycache__/
+*.py[cod]
+
+.vscode/
+.idea/
+
+# Local environments and dependencies
+node_modules/
+web_optimizer_env/
+.venv/
+venv/
+env/
+
+# Large generated project data
+Backup/
+checkpoints/
+clips_exact_lossless/
+models/
+mmsegmentation/
+static/mask_cache/
+static/results/
+static/results_v2/
+static/video_segmentation/
+VLTSeg/
+
+# Large binaries and archives
+*.zip
+*.mp4
+*.mov
+*.dll
+*.bz2
+
+# Model artifacts
+*.pth
+*.pt
+*.bin
+*.safetensors
+*.h5
+
+# Generated arrays and memory maps
+*.npy
+*.mmap
+
+# Large local export assets
+Color_Check/*.png
+color_check_scripts/*.png
+color_check_scripts/**/*.png
+
+# Misc local/system files
+system
+Thumbs.db
+Desktop.ini
