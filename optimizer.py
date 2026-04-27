@@ -20,6 +20,35 @@ from botorch.acquisition.multi_objective.logei import (
 )
 from study_io import append_csv_row_locked, get_path_lock, write_json_locked
 
+OFFICIAL_PARAMETER_COLUMN_NAMES = [
+    "alpha_vehicles",
+    "alpha_people",
+    "alpha_traffic_signs",
+    "t_vehicles",
+    "t_people",
+    "t_traffic_signs",
+]
+
+OFFICIAL_OBJECTIVE_COLUMN_NAMES = [
+    "obj_trust_calibration_error",
+    "obj_mental_demand",
+    "obj_aesthetics",
+]
+
+LEGACY_BEST_MARKER_COLUMN = "Is" + "Best"
+
+
+def _build_parameter_column_names(problem_dim: int) -> List[str]:
+    if problem_dim == len(OFFICIAL_PARAMETER_COLUMN_NAMES):
+        return list(OFFICIAL_PARAMETER_COLUMN_NAMES)
+    return [f"param_{i+1}" for i in range(problem_dim)]
+
+
+def _build_objective_column_names(num_objs: int) -> List[str]:
+    if num_objs == len(OFFICIAL_OBJECTIVE_COLUMN_NAMES):
+        return list(OFFICIAL_OBJECTIVE_COLUMN_NAMES)
+    return [f"obj_{i+1}" for i in range(num_objs)]
+
 
 def _safe_token(value: Any, default: str = "NA") -> str:
     token = str(value).strip() if value is not None else ""
@@ -166,6 +195,8 @@ class _PascalMoboCore:
         self._hypervolume_csv = os.path.join(self._condition_log_dir, "hypervolume_evolution.csv")
         self._state_path = os.path.join(self._condition_log_dir, "optimizer_state.json")
         self._final_design_path = os.path.join(self._condition_log_dir, "final_design.json")
+        self._parameter_column_names = _build_parameter_column_names(self._problem_dim)
+        self._objective_column_names = _build_objective_column_names(self._num_objs)
 
         self._obs_headers = (
             [
@@ -176,10 +207,9 @@ class _PascalMoboCore:
                 "Iteration",
                 "Phase",
                 "IsPareto",
-                "IsBest",
             ]
-            + [f"param_{i+1}" for i in range(self._problem_dim)]
-            + [f"obj_{i+1}" for i in range(self._num_objs)]
+            + self._parameter_column_names
+            + self._objective_column_names
         )
         self._hv_headers = [
             "Timestamp",
@@ -436,14 +466,13 @@ class _PascalMoboCore:
             "Iteration": row_iteration,
             "Phase": phase,
             "IsPareto": marker_value,
-            "IsBest": marker_value,
         }
         x_vals = self._tensor_to_list(x) or []
         y_vals = self._tensor_to_list(y) or []
-        for i in range(self._problem_dim):
-            row[f"param_{i+1}"] = x_vals[i] if i < len(x_vals) else ""
-        for i in range(self._num_objs):
-            row[f"obj_{i+1}"] = y_vals[i] if i < len(y_vals) else ""
+        for i, column_name in enumerate(self._parameter_column_names):
+            row[column_name] = x_vals[i] if i < len(x_vals) else ""
+        for i, column_name in enumerate(self._objective_column_names):
+            row[column_name] = y_vals[i] if i < len(y_vals) else ""
 
         self._append_csv_row(self._obs_csv, row)
         if recompute_flags:
@@ -464,7 +493,14 @@ class _PascalMoboCore:
             with open(path, "r", newline="", encoding="utf-8") as f:
                 reader = csv.DictReader(f)
                 existing_rows = list(reader)
-                existing_headers = [h for h in (reader.fieldnames or []) if h]
+                original_headers = [h for h in (reader.fieldnames or []) if h]
+
+            existing_headers = [h for h in original_headers if h != LEGACY_BEST_MARKER_COLUMN]
+            cleaned_rows = []
+            for row in existing_rows:
+                cleaned_row = dict(row)
+                cleaned_row.pop(LEGACY_BEST_MARKER_COLUMN, None)
+                cleaned_rows.append(cleaned_row)
 
             if not existing_headers:
                 merged_headers = list(self._obs_headers)
@@ -474,13 +510,14 @@ class _PascalMoboCore:
                     if required not in merged_headers:
                         merged_headers.append(required)
 
-            if merged_headers == existing_headers:
+            needs_rewrite = (LEGACY_BEST_MARKER_COLUMN in original_headers) or (merged_headers != original_headers)
+            if not needs_rewrite:
                 return
 
             with open(path, "w", newline="", encoding="utf-8") as f:
                 writer = csv.DictWriter(f, fieldnames=merged_headers, extrasaction="ignore")
                 writer.writeheader()
-                writer.writerows(existing_rows)
+                writer.writerows(cleaned_rows)
 
     def _append_csv_row(self, path: str, row: Dict[str, Any]) -> None:
         append_csv_row_locked(path, row)
@@ -546,7 +583,10 @@ class _PascalMoboCore:
                     if str(row.get("Phase", "")).strip().lower() == "finaldesign":
                         continue
                     try:
-                        point = [float(row.get(f"obj_{i+1}", "")) for i in range(self._num_objs)]
+                        point = [
+                            float(row.get(column_name, ""))
+                            for column_name in self._objective_column_names
+                        ]
                     except ValueError:
                         continue
                     if not np.all(np.isfinite(point)):
@@ -578,7 +618,7 @@ class _PascalMoboCore:
             with open(path, "r", newline="", encoding="utf-8") as f:
                 reader = csv.DictReader(f)
                 rows = list(reader)
-                headers = reader.fieldnames or self._obs_headers
+                headers = [h for h in (reader.fieldnames or self._obs_headers) if h != LEGACY_BEST_MARKER_COLUMN]
             if not rows:
                 return
 
@@ -594,7 +634,10 @@ class _PascalMoboCore:
                 if str(row.get("Phase", "")).strip().lower() == "finaldesign":
                     continue
                 try:
-                    point = [float(row.get(f"obj_{i+1}", "")) for i in range(self._num_objs)]
+                    point = [
+                        float(row.get(column_name, ""))
+                        for column_name in self._objective_column_names
+                    ]
                 except ValueError:
                     continue
                 if not np.all(np.isfinite(point)):
@@ -606,7 +649,9 @@ class _PascalMoboCore:
             for local_idx, row_idx in enumerate(context_indices):
                 is_pareto = pareto_flags[local_idx]
                 rows[row_idx]["IsPareto"] = "TRUE" if is_pareto else "FALSE"
-                rows[row_idx]["IsBest"] = "TRUE" if is_pareto else "FALSE"
+
+            for row in rows:
+                row.pop(LEGACY_BEST_MARKER_COLUMN, None)
 
             with open(path, "w", newline="", encoding="utf-8") as f:
                 writer = csv.DictWriter(f, fieldnames=headers, extrasaction="ignore")

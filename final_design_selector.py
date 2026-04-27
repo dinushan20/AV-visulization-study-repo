@@ -39,6 +39,8 @@ def select_final_design(
     group_id: str = "-1",
     parameter_columns: Sequence[str],
     objective_columns: Sequence[str],
+    parameter_column_aliases: Optional[Dict[str, Sequence[str]]] = None,
+    objective_column_aliases: Optional[Dict[str, Sequence[str]]] = None,
     objective_smaller_is_better: Optional[Sequence[bool]] = None,
     parameter_bounds: Optional[Sequence[Tuple[float, float]]] = None,
     distance_epsilon: float = 1e-8,
@@ -72,6 +74,8 @@ def select_final_design(
     effective_objectives, effective_directions = _build_effective_objective_entries(
         raw_objective_columns, objective_smaller_is_better
     )
+    normalized_parameter_aliases = _normalize_column_aliases(parameter_column_aliases)
+    normalized_objective_aliases = _normalize_column_aliases(objective_column_aliases)
     if not effective_parameters:
         raise FinalDesignSelectionError("No parameter columns were provided.")
     if not effective_objectives:
@@ -84,6 +88,8 @@ def select_final_design(
         expected_group_id=_normalize_context_token(group_id),
         parameter_columns=effective_parameters,
         objective_columns=effective_objectives,
+        parameter_column_aliases=normalized_parameter_aliases,
+        objective_column_aliases=normalized_objective_aliases,
     )
     if not rows:
         raise FinalDesignSelectionError(
@@ -184,6 +190,8 @@ def _read_rows(
     expected_group_id: str,
     parameter_columns: Sequence[str],
     objective_columns: Sequence[str],
+    parameter_column_aliases: Dict[str, List[str]],
+    objective_column_aliases: Dict[str, List[str]],
 ) -> tuple[List[_Row], bool, bool]:
     with open(csv_path, "r", newline="", encoding="utf-8-sig") as f:
         sample = f.read(4096)
@@ -212,27 +220,21 @@ def _read_rows(
         if iteration_col is None:
             raise FinalDesignSelectionError("CSV column 'Iteration' is missing.")
 
-        resolved_param_cols: List[str] = []
-        missing_params: List[str] = []
-        for c in parameter_columns:
-            mapped = _col(c)
-            if mapped is None:
-                missing_params.append(c)
-            else:
-                resolved_param_cols.append(mapped)
+        resolved_param_cols, missing_params = _resolve_expected_columns(
+            expected_columns=parameter_columns,
+            column_lookup=_col,
+            column_aliases=parameter_column_aliases,
+        )
         if missing_params:
             raise FinalDesignSelectionError(
                 f"Missing parameter columns in CSV: {missing_params}"
             )
 
-        resolved_obj_cols: List[str] = []
-        missing_objs: List[str] = []
-        for c in objective_columns:
-            mapped = _col(c)
-            if mapped is None:
-                missing_objs.append(c)
-            else:
-                resolved_obj_cols.append(mapped)
+        resolved_obj_cols, missing_objs = _resolve_expected_columns(
+            expected_columns=objective_columns,
+            column_lookup=_col,
+            column_aliases=objective_column_aliases,
+        )
         if missing_objs:
             raise FinalDesignSelectionError(
                 f"Missing objective columns in CSV: {missing_objs}"
@@ -300,6 +302,57 @@ def _read_rows(
             )
 
     return rows, has_is_pareto, has_is_best
+
+
+def _normalize_column_aliases(
+    raw_aliases: Optional[Dict[str, Sequence[str]]]
+) -> Dict[str, List[str]]:
+    normalized: Dict[str, List[str]] = {}
+    for key, raw_values in (raw_aliases or {}).items():
+        canonical = str(key).strip()
+        if not canonical:
+            continue
+        bucket: List[str] = []
+        seen = set()
+        for raw_value in raw_values:
+            alias = str(raw_value).strip()
+            lowered = alias.lower()
+            if not alias or lowered in seen:
+                continue
+            seen.add(lowered)
+            bucket.append(alias)
+        if bucket:
+            normalized[canonical.lower()] = bucket
+    return normalized
+
+
+def _resolve_expected_columns(
+    *,
+    expected_columns: Sequence[str],
+    column_lookup,
+    column_aliases: Dict[str, List[str]],
+) -> tuple[List[str], List[str]]:
+    resolved_columns: List[str] = []
+    missing_columns: List[str] = []
+
+    for raw_name in expected_columns:
+        expected_name = str(raw_name).strip()
+        if not expected_name:
+            continue
+
+        mapped = column_lookup(expected_name)
+        if mapped is None:
+            for alias in column_aliases.get(expected_name.lower(), []):
+                mapped = column_lookup(alias)
+                if mapped is not None:
+                    break
+
+        if mapped is None:
+            missing_columns.append(expected_name)
+        else:
+            resolved_columns.append(mapped)
+
+    return resolved_columns, missing_columns
 
 
 def _normalize_objectives(rows: List[_Row], smaller_is_better: Sequence[bool]) -> None:

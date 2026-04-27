@@ -173,7 +173,7 @@ input[type="range"]{
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  background: transparent;     /* important: don't let the input background interfere */
+  background: transparent;
   padding: 0;
   margin: 0;
 }
@@ -184,14 +184,12 @@ input[type="range"]{
       font-weight: 700;
     }
 
-/* Track (Chrome/Safari/Edge) */
 input[type="range"]::-webkit-slider-runnable-track{
   height: 8px;
   border-radius: 999px;
   background: #e6e6e6;
 }
 
-/* Thumb (Chrome/Safari/Edge) */
 input[type="range"]::-webkit-slider-thumb{
   -webkit-appearance: none;
   width: 32px;
@@ -200,19 +198,15 @@ input[type="range"]::-webkit-slider-thumb{
   background: #1e73ff;
   border: 0;
   cursor: pointer;
-
-  /* KEY: center thumb on 8px track */
-  margin-top: -9px;  /* (trackHeight - thumbHeight) / 2  => (8 - 26)/2 = -9 */
+  margin-top: -9px;
 }
 
-/* Firefox track */
 input[type="range"]::-moz-range-track{
   height: 8px;
   border-radius: 999px;
   background: #e6e6e6;
 }
 
-/* Firefox thumb (usually already centered, but keep consistent) */
 input[type="range"]::-moz-range-thumb{
   width: 26px;
   height: 26px;
@@ -268,17 +262,18 @@ input[type="range"]::-moz-range-thumb{
 
 
 
-        <!-- Mental demand slider (1..20) -->
+        <!-- Mental demand slider (0..100, step 5) -->
     <div class="slider-group">
       <h2 class="question_top">
-        How mentally demanding was the task? <span id="mentalSliderValue">10</span> <span class="reqstar">*</span>
+        How mentally demanding was the task? <span id="mentalSliderValue">50</span> <span class="reqstar">*</span>
       </h2>
       <input
         type="range"
         name="mentalload1"
         class="form-range"
-        min="1"
-        max="20"
+        min="0"
+        max="100"
+        step="5"
         value="0"
         oninput="document.getElementById('mentalSliderValue').textContent = this.value;"
       />
@@ -309,17 +304,17 @@ input[type="range"]::-moz-range-thumb{
 
 
 
-    <!-- Aesthetics radio (0..6) -->
+    <!-- Aesthetics radio (1..7) -->
     <div class="radio-group">
       <h2 class="question_top">I found the visualizations visually appealing. <span class="reqstar">*</span></h2>
       <div class="radio-options">
-        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="0"></div>
         <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="1"></div>
         <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="2"></div>
         <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="3"></div>
         <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="4"></div>
         <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="5"></div>
         <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="6"></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="aesthetik" value="7"></div>
       </div>
       <div class="radio-labels">
         <span class="radio-label-left_2">strongly<br>disagree</span>
@@ -335,10 +330,7 @@ input[type="range"]::-moz-range-thumb{
     </div>
   </div>
 
-  <!-- Put saved ratings JSON here (NOT inside JS) to avoid VS Code JS errors -->
-  <script id="savedRatingsJson" type="application/json">
-    var savedRatings = JSON.parse('{{ session.get("ratings", {}) | tojson | safe }}');
-  </script>
+  <script id="savedRatingsJson" type="application/json">{{ session.get("ratings", {}) | tojson | safe }}</script>
 
   <script>
   let trustTouched = false;
@@ -396,7 +388,6 @@ input[type="range"]::-moz-range-thumb{
       r.addEventListener("change", checkFormComplete);
     });
 
-    // Restore cached answers (when user clicked back-to-video)
     if (
       savedRatings &&
       typeof savedRatings === "object" &&
@@ -426,8 +417,6 @@ input[type="range"]::-moz-range-thumb{
     checkFormComplete();
   });
 
-  // Submit -> send ONLY 3 values in this order:
-  // [trust_slider, mentalload1, aesthetik]
   document.getElementById("submitBtn").addEventListener("click", function (e) {
     const aestheticsChecked = document.querySelector('input[name="aesthetik"]:checked');
 
@@ -461,7 +450,7 @@ input[type="range"]::-moz-range-thumb{
           if (response.message === "Session finished") {
             window.location.href = "/thank_you";
           } else {
-            window.location.href = "/video";
+            window.location.href = "{{ url_for('loading_current_setting') }}";
           }
         } else {
           document.getElementById("overlay").style.display = "none";
@@ -473,7 +462,6 @@ input[type="range"]::-moz-range-thumb{
     xhr.send(JSON.stringify(values));
   });
 
-  // Back button (only if it exists)
   const backBtn = document.getElementById("backToVideo");
   if (backBtn) {
     backBtn.addEventListener("click", function (event) {
@@ -493,7 +481,7 @@ input[type="range"]::-moz-range-thumb{
       xhr.open("POST", "/return_to_video", true);
       xhr.onreadystatechange = function () {
         if (xhr.readyState === 4 && xhr.status === 200) {
-          window.location.href = "{{ url_for('video_page') }}";
+          window.location.href = "{{ url_for('loading_current_setting') }}";
         }
       };
       xhr.send(formData);

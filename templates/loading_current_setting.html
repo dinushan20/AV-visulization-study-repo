@@ -69,6 +69,13 @@
       margin-top: 1vh;
     }
 
+    .iteration-badge {
+      color: rgb(255, 255, 255);
+      font-size: 1.1vw;
+      margin: 0 auto 1.5vh;
+      letter-spacing: 0.02em;
+    }
+
     @media (max-width: 900px) {
       .titel_overlay {
         font-size: clamp(26px, 6vw, 34px);
@@ -77,23 +84,40 @@
       .untertitel_overlay {
         font-size: clamp(14px, 3.2vw, 18px);
       }
+
+      .iteration-badge {
+        font-size: clamp(14px, 3vw, 18px);
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="spinner-container">
+      <p class="iteration-badge">Iteration {{ iteration_current }} of {{ iteration_total }}</p>
       <div class="spinner-border text-light spinner" role="status">
         <span class="visually-hidden">Loading...</span>
       </div>
       <div class="overlay-text">
         <h1 class="titel_overlay">Video is being prepared</h1>
-        <p class="untertitel_overlay">Please wait while the video is being prepared</p>
+        <p class="untertitel_overlay">{{ loading_subtitle }}</p>
       </div>
     </div>
   </div>
 
   <script>
+    const nextUrl = {{ next_url | tojson }};
+    const isBootstrap = {{ "true" if is_bootstrap else "false" }};
+    const transitionDelayMs = 700;
+
+    function goToNext(url) {
+      window.location.replace(url || nextUrl);
+    }
+
+    function continueWithoutBootstrap() {
+      window.setTimeout(() => goToNext(nextUrl), transitionDelayMs);
+    }
+
     async function bootstrapFirstMoboVideo() {
       try {
         const response = await fetch("{{ url_for('bootstrap_current_setting') }}", {
@@ -102,14 +126,20 @@
         });
 
         const data = await response.json();
-        window.location.replace(data.next || "{{ url_for('video_page') }}");
+        goToNext(data.next || nextUrl);
       } catch (err) {
         console.error("Bootstrap failed:", err);
-        window.location.replace("{{ url_for('video_page') }}");
+        continueWithoutBootstrap();
       }
     }
 
-    window.addEventListener("load", bootstrapFirstMoboVideo);
+    window.addEventListener("load", () => {
+      if (isBootstrap) {
+        bootstrapFirstMoboVideo();
+        return;
+      }
+      continueWithoutBootstrap();
+    });
   </script>
 </body>
 </html>

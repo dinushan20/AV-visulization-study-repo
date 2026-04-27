@@ -88,6 +88,34 @@ EXTRA_FINAL_TRIALS = 1
 STATIC_TRIALS_PER_SETTING = BASE_TRIALS_PER_SETTING + EXTRA_FINAL_TRIALS
 MOBO_BASE_TRIALS_PER_SETTING = BASE_TRIALS_PER_SETTING
 
+OPTIMIZER_PARAMETER_NAMES = [
+    "alpha_vehicles",
+    "alpha_people",
+    "alpha_traffic_signs",
+    "t_vehicles",
+    "t_people",
+    "t_traffic_signs",
+]
+
+OPTIMIZER_OBJECTIVE_NAMES = [
+    "obj_trust_calibration_error",
+    "obj_mental_demand",
+    "obj_aesthetics",
+]
+
+LEGACY_OPTIMIZER_PARAMETER_NAMES = [f"param_{i+1}" for i in range(6)]
+LEGACY_OPTIMIZER_OBJECTIVE_NAMES = [f"obj_{i+1}" for i in range(3)]
+
+OPTIMIZER_PARAMETER_ALIASES = {
+    official: [legacy]
+    for official, legacy in zip(OPTIMIZER_PARAMETER_NAMES, LEGACY_OPTIMIZER_PARAMETER_NAMES)
+}
+
+OPTIMIZER_OBJECTIVE_ALIASES = {
+    official: [legacy]
+    for official, legacy in zip(OPTIMIZER_OBJECTIVE_NAMES, LEGACY_OPTIMIZER_OBJECTIVE_NAMES)
+}
+
 
 
 
@@ -309,7 +337,7 @@ def start_model(model):
     create_session(model)
     _ensure_study_state(reset_index=True)
     _init_optimizer_and_first_video()          # <-- add this
-    return redirect(url_for("video_page"))
+    return redirect(url_for("loading_current_setting"))
 
 
 @app.get("/start_participant/<int:pid>")
@@ -415,7 +443,7 @@ def start_current_setting():
             completed_settings=_completed_settings_snapshot(),
         )
         log_participant_event("setting_started")
-        return redirect(url_for("video_page"))
+        return redirect(url_for("loading_current_setting"))
 
     # MOBO: show loading page first, then bootstrap initial video
     session["needs_initial_mobo_bootstrap"] = True
@@ -434,11 +462,24 @@ def loading_current_setting():
         return redirect(url_for("index"))
 
     _touch_current_participant()
+    iteration_current, iteration_total = _current_video_iteration_progress()
+    is_bootstrap = bool(
+        session.get("mode") == "mobo"
+        and session.get("needs_initial_mobo_bootstrap", False)
+    )
 
-    if session.get("mode") != "mobo":
-        return redirect(url_for("video_page"))
-
-    return render_template("loading_current_setting.html")
+    return render_template(
+        "loading_current_setting.html",
+        iteration_current=iteration_current,
+        iteration_total=iteration_total,
+        next_url=url_for("video_page"),
+        is_bootstrap=is_bootstrap,
+        loading_subtitle=(
+            "Preparing first video..."
+            if is_bootstrap
+            else "Preparing next video..."
+        ),
+    )
 
 @app.post("/bootstrap_current_setting")
 def bootstrap_current_setting():
@@ -595,19 +636,13 @@ def _init_optimizer_and_first_video():
     session['visible_categories'] = visible_categories
     session['bounds'] = bounds
 
-    reliability_key = session.get("reliability") or session.get("model")
-    if reliability_key not in RELIABILITY_VALUES:
-        raise RuntimeError(f"Missing/invalid reliability label in session: {reliability_key}")
-    reliability_value = float(RELIABILITY_VALUES[reliability_key])
-    calibration_bounds = (-max(reliability_value, 1.0 - reliability_value), 0.0)
-
     # Load model-aware optimizer settings
     opt_settings = {"seed" : 5, "num_initial_samples" : 5, "num_iterations" : 20, "batch_size" : 1, "num_restart" : 10, "raw_samples" : 2048, "mc_samples" : 512}
     opt_settings.update(load_optimizer_options(session.get("model")))
     # Create optimizer
     optimizer = MOBO_Optimizer(
     problem_dim=6,
-    num_objs=3,  # calibration score (max), aesthetics score (max), mental demand (min)
+    num_objs=3,
     num_initial_samples=opt_settings["num_initial_samples"],
     num_iterations=opt_settings["num_iterations"],
     seed=opt_settings["seed"],
@@ -618,8 +653,8 @@ def _init_optimizer_and_first_video():
     user_id=str(session.get("participant_id", "NA")),
     condition_id=str(session.get("setting_id", "NA")),
     group_id=str(session.get("group_id", "-1")),
-    objective_smaller_is_better=[False, False, True],
-    objective_bounds=[calibration_bounds, (0.0, 1.0), (0.0, 1.0)],
+    objective_smaller_is_better=[True, True, False],
+    objective_bounds=[(0.0, 1.0), (0.0, 1.0), (0.0, 1.0)],
     condition_label=str(session.get("condition_label", session.get("setting_id", "NA"))),
     results_root=RESULTS_V2_ROOT,
     participant_log_dir=_v2_participant_dir(),
@@ -1006,16 +1041,16 @@ def build_logged_color_details(design_params: dict):
     from the current design params.
     """
     specs = [
-        ("vehicles", "alpha_vehicles", "hue_vehicles"),
-        ("people", "alpha_people", "hue_people"),
-        ("traffic_signs", "alpha_traffic_signs", "hue_traffic_signs"),
+        ("vehicles", "alpha_vehicles", "t_vehicles", "hue_vehicles"),
+        ("people", "alpha_people", "t_people", "hue_people"),
+        ("traffic_signs", "alpha_traffic_signs", "t_traffic_signs", "hue_traffic_signs"),
     ]
 
     details = {}
 
-    for cat, alpha_key, t_key in specs:
+    for cat, alpha_key, t_key, legacy_t_key in specs:
         alpha = float(design_params.get(alpha_key, 1.0))
-        t = clamp01(float(design_params.get(t_key, 0.5)))
+        t = clamp01(float(design_params.get(t_key, design_params.get(legacy_t_key, 0.5))))
 
         (r, g, b), gamut_mapped = color_from_curves_3anchors(cat, t, OKLCH_ANCHORS_3)
 
@@ -1232,7 +1267,6 @@ def suggestion6_to_overlay_colors(suggestion, visible_categories, bounds):
 def suggestion6_to_design_params(suggestion):
     """
     Stores the 6 scalars.
-    hue_* fields still store normalized t_* values in [0,1].
     """
     a_v, a_p, a_t, t_v, t_p, t_t = suggestion[:6]
 
@@ -1240,9 +1274,9 @@ def suggestion6_to_design_params(suggestion):
         "alpha_vehicles": 0.1 + 0.9 * clamp01(a_v),
         "alpha_people": 0.1 + 0.9 * clamp01(a_p),
         "alpha_traffic_signs": 0.1 + 0.9 * clamp01(a_t),
-        "hue_vehicles": clamp01(t_v),
-        "hue_people": clamp01(t_p),
-        "hue_traffic_signs": clamp01(t_t),
+        "t_vehicles": clamp01(t_v),
+        "t_people": clamp01(t_p),
+        "t_traffic_signs": clamp01(t_t),
     }
     return dp
 
@@ -1277,6 +1311,19 @@ def _ensure_study_state(reset_index: bool = True):
     session['early_end'] = False
 
 
+def _current_video_iteration_progress() -> tuple[int, int]:
+    if session.get("mode") == "mobo":
+        total_iterations = int(session.get("mobo_total_iterations", MOBO_BASE_TRIALS_PER_SETTING)) + 1
+        next_iteration = int(session.get("trial_idx", 0)) + 1
+    else:
+        total_iterations = int(STATIC_TRIALS_PER_SETTING)
+        next_iteration = int(session.get("static_trial_idx", 0)) + 1
+
+    total_iterations = max(1, total_iterations)
+    next_iteration = max(1, min(next_iteration, total_iterations))
+    return next_iteration, total_iterations
+
+
 @app.route('/video')
 def video_page():
     _touch_current_participant()
@@ -1297,7 +1344,7 @@ def video_page():
 
     return render_template(
         'video_skipable.html' if session['video_skipable'] else 'video_not_skipable.html',
-        video_file_name=video_file_name
+        video_file_name=video_file_name,
     )
 
 
@@ -1320,28 +1367,27 @@ def return_to_video():
 @app.route('/process_sliders', methods=['POST'])
 def process_sliders():
     _touch_current_participant()
-    sr = request.json  # NOW: [trust_slider, mentalload_raw, aesthetik]
+    sr = request.json  # [trust_slider, mental_demand_raw, aesthetics_raw]
 
     # values exact order from rating.html
     trust_slider = float(sr[0])        # 0..100
-    mentalload_raw = float(sr[1])      # 1..20
-    aesthetik = float(sr[2])           # 0..6
-    # --- 3 OBJECTIVES ---
-    # obj1 calibration score: maximize
-    # obj2 aesthetics score: maximize
-    # obj3 mental demand: minimize
+    mentalload_raw = float(sr[1])      # 0..100
+    aesthetik = float(sr[2])           # 1..7
     trust_norm = trust_slider / 100.0
-    mental_norm = (mentalload_raw - 1.0) / 19.0   # 0..1
-    mental_score = 1.0 - mental_norm              # 1..0
-    aesthetic_score = aesthetik / 6.0             # 0..1
+    mental_norm = mentalload_raw / 100.0
+    aesthetic_score = (aesthetik - 1.0) / 6.0
 
-    reliability_key = session.get("reliability") or session.get("model")
     reliability_key = session.get("reliability")
     if reliability_key not in RELIABILITY_VALUES:
         raise RuntimeError(f"Missing/invalid reliability label in session: {reliability_key}")
     R = RELIABILITY_VALUES[reliability_key]
-    calibration_score=-abs(trust_norm-R)
-    values = [calibration_score, aesthetic_score, mental_norm]
+    signed_trust_calibration_error = trust_norm - R
+    trust_calibration_error = ((trust_norm - R) ** 2) / max(R**2, (1.0 - R)**2)
+    values = [
+        trust_calibration_error,
+        mental_norm,
+        aesthetic_score,
+    ]
 
     #  store raw answers + derived objectives in session 
     session["q_trust_slider"] = trust_slider
@@ -1349,11 +1395,14 @@ def process_sliders():
     session["q_aesthetics_raw"] = aesthetik
     session["trust_norm"] = trust_norm
     session["reliability_R"] = R
+    session["signed_trust_calibration_error"] = signed_trust_calibration_error
     session["calibration_error_abs"] = abs(trust_norm - R)  
-    session["obj_calibration"] = calibration_score
+    session["obj_trust_calibration_error"] = trust_calibration_error
     session["obj_aesthetics"] = aesthetic_score
-    session["obj_mental_score"] = mental_score
     session["obj_mental_demand"] = mental_norm
+    # Compatibility-only aliases for legacy exports.
+    session["obj_calibration"] = trust_calibration_error
+    session["obj_mental_score"] = 1.0 - mental_norm
     
     # (store_results currently expects 6 fields)
     values_unnormalized = [
@@ -1395,21 +1444,15 @@ def _handle_static_step(values, values_unnormalized):
     store_results(values_unnormalized, is_static=True)
     v2_log_iteration(is_static=True)
 
-    # early end logic (optional) - keep if you want:
-    if min(values) == 1 and session.get('early_end'):
-        return _finish_setting_and_maybe_advance()
-    elif min(values) == 1:
-        session['early_end'] = True
-        return jsonify({'message': 'Values received and processed successfully'})
-
-    session['early_end'] = False
-
     # end after N static trials
     if session['static_trial_idx'] >= STATIC_TRIALS_PER_SETTING:
         return _finish_setting_and_maybe_advance()
 
     # continue: nothing to render, video stays the same precolored file
-    return jsonify({'message': 'Values received and processed successfully'})
+    return jsonify({
+        'message': 'Values received and processed successfully',
+        'redirect': url_for("loading_current_setting"),
+    })
 
 
 def _current_mobo_base_trial_limit() -> int:
@@ -1424,7 +1467,14 @@ def _current_mobo_base_trial_limit() -> int:
 
 def _get_replay_parameter_values() -> list[float]:
     raw_values = session.get("mobo_replay_parameter_values") or {}
-    return [float(raw_values[f"param_{i+1}"]) for i in range(6)]
+    ordered_values = []
+    for idx, official_name in enumerate(OPTIMIZER_PARAMETER_NAMES):
+        legacy_name = LEGACY_OPTIMIZER_PARAMETER_NAMES[idx]
+        raw_value = raw_values.get(official_name, raw_values.get(legacy_name))
+        if raw_value is None:
+            raise KeyError(f"Missing replay parameter value for '{official_name}'.")
+        ordered_values.append(float(raw_value))
+    return ordered_values
 
 
 def _handle_mobo_step(values, values_unnormalized):
@@ -1549,7 +1599,10 @@ def _handle_mobo_step(values, values_unnormalized):
             use_nvenc=USE_NVENC,
         )
 
-        return jsonify({'message': 'Final replay prepared'})
+        return jsonify({
+            'message': 'Final replay prepared',
+            'redirect': url_for("loading_current_setting"),
+        })
 
     # Otherwise continue normal MOBO optimization to create the next base video
     suggestion = opt.get_parameter_suggestion(values)
@@ -1582,14 +1635,17 @@ def _handle_mobo_step(values, values_unnormalized):
         use_nvenc=USE_NVENC,
     )
 
-    return jsonify({'message': 'Values received and processed successfully'})
+    return jsonify({
+        'message': 'Values received and processed successfully',
+        'redirect': url_for("loading_current_setting"),
+    })
 
 def _select_final_design_from_observations(obs_csv_path: str):
     if not os.path.exists(obs_csv_path):
         return None
 
-    parameter_columns = [f"param_{i+1}" for i in range(6)]
-    objective_columns = [f"obj_{i+1}" for i in range(3)]
+    parameter_columns = list(OPTIMIZER_PARAMETER_NAMES)
+    objective_columns = list(OPTIMIZER_OBJECTIVE_NAMES)
 
     try:
         result = select_final_design(
@@ -1599,7 +1655,9 @@ def _select_final_design_from_observations(obs_csv_path: str):
             group_id=str(session.get("group_id", "-1")),
             parameter_columns=parameter_columns,
             objective_columns=objective_columns,
-            objective_smaller_is_better=[False, False, True],
+            parameter_column_aliases=OPTIMIZER_PARAMETER_ALIASES,
+            objective_column_aliases=OPTIMIZER_OBJECTIVE_ALIASES,
+            objective_smaller_is_better=[True, True, False],
             parameter_bounds=[(0.0, 1.0)] * len(parameter_columns),
             distance_epsilon=1e-8,
             maximin_epsilon=1e-8,
@@ -1761,10 +1819,12 @@ def store_results(values_unused, is_static: bool = False):
         # explicit objective-related fields
         "trust_norm": session.get("trust_norm", "Null"),
         "reliability_R": session.get("reliability_R", "Null"),
+        "signed_trust_calibration_error": session.get("signed_trust_calibration_error", "Null"),
+        "obj_trust_calibration_error": session.get("obj_trust_calibration_error", "Null"),
+        "obj_mental_demand": session.get("obj_mental_demand", "Null"),
         "obj_calibration": session.get("obj_calibration", "Null"),
         "obj_aesthetics": session.get("obj_aesthetics", "Null"),
         "obj_mental_score": session.get("obj_mental_score", "Null"),
-        "obj_mental_demand": session.get("obj_mental_demand", "Null"),
     }
 
     # optimizer options (only if MOBO and available)
@@ -1781,9 +1841,12 @@ def store_results(values_unused, is_static: bool = False):
         "alpha_vehicles": dp.get("alpha_vehicles", ""),
         "alpha_people": dp.get("alpha_people", ""),
         "alpha_traffic_signs": dp.get("alpha_traffic_signs", ""),
-        "hue_vehicles": dp.get("hue_vehicles", ""),
-        "hue_people": dp.get("hue_people", ""),
-        "hue_traffic_signs": dp.get("hue_traffic_signs", ""),
+        "t_vehicles": dp.get("t_vehicles", dp.get("hue_vehicles", "")),
+        "t_people": dp.get("t_people", dp.get("hue_people", "")),
+        "t_traffic_signs": dp.get("t_traffic_signs", dp.get("hue_traffic_signs", "")),
+        "hue_vehicles": dp.get("hue_vehicles", dp.get("t_vehicles", "")),
+        "hue_people": dp.get("hue_people", dp.get("t_people", "")),
+        "hue_traffic_signs": dp.get("hue_traffic_signs", dp.get("t_traffic_signs", "")),
     })
 
     # overlay RGBA per visible category
@@ -2035,6 +2098,33 @@ def _v2_append_csv_row(csv_path: str, row: dict):
     append_csv_row_locked(csv_path, row)
 
 
+def _v2_append_iteration_row_once(csv_path: str, row: dict) -> bool:
+    """Append a v2 iteration row unless the same participant/setting/iteration already exists."""
+    abs_path = os.path.abspath(csv_path)
+    path_lock = get_path_lock(abs_path)
+
+    participant_id = str(row.get("participant_id", "")).strip()
+    setting_id = str(row.get("setting_id", "")).strip()
+    iteration = str(row.get("iteration", "")).strip()
+
+    with path_lock:
+        if os.path.exists(abs_path) and os.path.getsize(abs_path) > 0:
+            with open(abs_path, "r", newline="", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                for existing_row in reader:
+                    if not existing_row:
+                        continue
+                    if (
+                        str(existing_row.get("participant_id", "")).strip() == participant_id
+                        and str(existing_row.get("setting_id", "")).strip() == setting_id
+                        and str(existing_row.get("iteration", "")).strip() == iteration
+                    ):
+                        return False
+
+        append_csv_row_locked(abs_path, row)
+        return True
+
+
 def v2_build_iteration_row(is_static: bool) -> dict:
     """Build one clean iteration row for results_v2/.../iterations.csv."""
     process_id = session.get("process_user_id", "NA")
@@ -2077,9 +2167,9 @@ def v2_build_iteration_row(is_static: bool) -> dict:
         # objective fields
         "trust_norm": session.get("trust_norm", "Null"),
         "reliability_R": session.get("reliability_R", "Null"),
-        "obj_calibration": session.get("obj_calibration", "Null"),
+        "signed_trust_calibration_error": session.get("signed_trust_calibration_error", "Null"),
+        "obj_trust_calibration_error": session.get("obj_trust_calibration_error", "Null"),
         "obj_aesthetics": session.get("obj_aesthetics", "Null"),
-        "obj_mental_score": session.get("obj_mental_score", "Null"),
         "obj_mental_demand": session.get("obj_mental_demand", "Null"),
     }
 
@@ -2097,11 +2187,9 @@ def v2_build_iteration_row(is_static: bool) -> dict:
         "alpha_vehicles": dp.get("alpha_vehicles", ""),
         "alpha_people": dp.get("alpha_people", ""),
         "alpha_traffic_signs": dp.get("alpha_traffic_signs", ""),
-
-        # internally still stored as hue_*, but saved cleanly as t_*
-        "t_vehicles": dp.get("hue_vehicles", ""),
-        "t_people": dp.get("hue_people", ""),
-        "t_traffic_signs": dp.get("hue_traffic_signs", ""),
+        "t_vehicles": dp.get("t_vehicles", dp.get("hue_vehicles", "")),
+        "t_people": dp.get("t_people", dp.get("hue_people", "")),
+        "t_traffic_signs": dp.get("t_traffic_signs", dp.get("hue_traffic_signs", "")),
     })
 
     visible = session.get("visible_categories", []) or []
@@ -2167,7 +2255,7 @@ def v2_log_iteration(is_static: bool):
 
         csv_path = os.path.join(setting_dir, "iterations.csv")
         row = v2_build_iteration_row(is_static=is_static)
-        _v2_append_csv_row(csv_path, row)
+        _v2_append_iteration_row_once(csv_path, row)
     except Exception as e:
         # Never break the study if v2 logging fails
         print(f"[v2] warning: could not log iteration: {e}")
@@ -2259,15 +2347,15 @@ def design_params_to_overlay_colors(dp, visible_categories, bounds):
     """
     dp contains:
       alpha_* in [0.1, 1]
-      hue_* used as t_* in [0,1]
+      t_* in [0,1]
     """
     a_vehicles_u8 = int(round(float(dp.get("alpha_vehicles", 1.0)) * 255))
     a_people_u8 = int(round(float(dp.get("alpha_people", 1.0)) * 255))
     a_signs_u8 = int(round(float(dp.get("alpha_traffic_signs", 1.0)) * 255))
 
-    t_v = clamp01(float(dp.get("hue_vehicles", 0.5)))
-    t_p = clamp01(float(dp.get("hue_people", 0.5)))
-    t_t = clamp01(float(dp.get("hue_traffic_signs", 0.5)))
+    t_v = clamp01(float(dp.get("t_vehicles", dp.get("hue_vehicles", 0.5))))
+    t_p = clamp01(float(dp.get("t_people", dp.get("hue_people", 0.5))))
+    t_t = clamp01(float(dp.get("t_traffic_signs", dp.get("hue_traffic_signs", 0.5))))
 
     rgb_vehicles, _ = color_from_curves_3anchors("vehicles", t_v, OKLCH_ANCHORS_3)
     rgb_people, _ = color_from_curves_3anchors("people", t_p, OKLCH_ANCHORS_3)
