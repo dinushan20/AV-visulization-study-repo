@@ -335,6 +335,8 @@ input[type="range"]::-moz-range-thumb{
   <script>
   let trustTouched = false;
   let mentalTouched = false;
+  let submitInFlight = false;
+  const ratingToken = {{ rating_token | tojson }};
 
   function getSavedRatings() {
     const el = document.getElementById("savedRatingsJson");
@@ -355,7 +357,7 @@ input[type="range"]::-moz-range-thumb{
 
     const isComplete = aestheticsSelected && trustTouched && mentalTouched;
 
-    submitBtn.disabled = !isComplete;
+    submitBtn.disabled = submitInFlight || !isComplete;
 
     if (warningText) {
       warningText.style.display = isComplete ? "none" : "block";
@@ -418,11 +420,20 @@ input[type="range"]::-moz-range-thumb{
   });
 
   document.getElementById("submitBtn").addEventListener("click", function (e) {
+    e.preventDefault();
+    if (submitInFlight) {
+      return;
+    }
+
     const aestheticsChecked = document.querySelector('input[name="aesthetik"]:checked');
 
     if (!trustTouched || !mentalTouched || !aestheticsChecked) {
-      e.preventDefault();
       alert("Please answer all required questions before continuing.");
+      return;
+    }
+
+    if (!ratingToken) {
+      alert("This rating page is no longer valid. Please reload the video and try again.");
       return;
     }
 
@@ -431,6 +442,8 @@ input[type="range"]::-moz-range-thumb{
     values.push(parseInt(document.querySelector('input[type="range"][name="mentalload1"]').value, 10));
     values.push(parseInt(aestheticsChecked.value, 10));
 
+    submitInFlight = true;
+    checkFormComplete();
     document.getElementById("overlay").style.display = "flex";
 
     const xhr = new XMLHttpRequest();
@@ -453,13 +466,18 @@ input[type="range"]::-moz-range-thumb{
             window.location.href = "{{ url_for('loading_current_setting') }}";
           }
         } else {
+          submitInFlight = false;
+          checkFormComplete();
           document.getElementById("overlay").style.display = "none";
           alert("Error submitting rating. Please try again.");
         }
       }
     };
 
-    xhr.send(JSON.stringify(values));
+    xhr.send(JSON.stringify({
+      rating_token: ratingToken,
+      values: values
+    }));
   });
 
   const backBtn = document.getElementById("backToVideo");

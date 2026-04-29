@@ -33,9 +33,9 @@ Participants provide three ratings per trial:
 
 These ratings are transformed into three optimization objectives:
 
-- calibration score, maximized,
-- aesthetics score, maximized,
-- mental demand, minimized.
+- trust-calibration error, minimized,
+- mental demand, minimized,
+- aesthetics score, maximized.
 
 The study flow supports four within-subject conditions and uses a Latin-square counterbalancing scheme.
 
@@ -55,13 +55,15 @@ The application defines four settings in `main.py`:
 - `R_high = 0.864`
 - `R_competitor = 0.842`
 
-The trust response is normalized to `[0, 1]` and compared against the condition-specific reliability to compute a calibration objective:
+The trust response is normalized to `[0, 1]` and compared against the condition-specific reliability to compute a calibration-error objective:
 
 ```text
-calibration_score = -abs(trust_norm - reliability)
+trust_calibration_error =
+    ((trust_norm - reliability) ** 2)
+    / max(reliability ** 2, (1 - reliability) ** 2)
 ```
 
-This means the optimizer is not maximizing trust blindly. It is maximizing agreement between participant trust and the target reliability level of the visualization/model condition.
+This means the optimizer is not maximizing trust blindly. It minimizes disagreement between participant trust and the target reliability level of the visualization/model condition. Internally, the BO layer converts this smaller-is-better objective into the maximization convention used by BoTorch.
 
 ### Counterbalancing
 
@@ -194,11 +196,11 @@ The current adaptive design space is 6-dimensional:
 - `alpha_vehicles`
 - `alpha_people`
 - `alpha_traffic_signs`
-- `hue_vehicles`
-- `hue_people`
-- `hue_traffic_signs`
+- `t_vehicles`
+- `t_people`
+- `t_traffic_signs`
 
-The optimizer proposes values in normalized `[0, 1]` space. These are then transformed into actual overlay colors by the logic in `main.py`.
+The optimizer proposes values in normalized `[0, 1]` space. The `alpha_*` coordinates are transformed to displayed alpha values in `[0.1, 1.0]`, and the `t_*` coordinates select positions along the OKLCH color curves in `main.py`. Some legacy exports still expose `hue_*` aliases for compatibility, but the active parameter names are `t_*`.
 
 The displayed colors are not stored only as abstract optimizer parameters. Each iteration also logs the actual RGBA values used per visible category, and the v2 logging additionally stores OKLCH values derived from the displayed RGB colors.
 
@@ -207,22 +209,22 @@ The displayed colors are not stored only as abstract optimizer parameters. Each 
 The participant rates three aspects per trial:
 
 - trust slider: `0..100`
-- mental demand slider: `1..20`
-- aesthetics radio scale: `0..6`
+- mental demand slider: `0..100`
+- aesthetics radio scale: `1..7`
 
 Internally, the code derives:
 
 - `trust_norm = trust / 100`
-- `mental_norm = (mental - 1) / 19`
-- `aesthetic_score = aesthetics / 6`
+- `mental_norm = mental / 100`
+- `aesthetic_score = (aesthetics - 1) / 6`
 
 The optimizer then works on:
 
-- `obj_calibration = -abs(trust_norm - reliability)`
-- `obj_aesthetics = aesthetic_score`
+- `obj_trust_calibration_error = ((trust_norm - reliability) ** 2) / max(reliability ** 2, (1 - reliability) ** 2)`
 - `obj_mental_demand = mental_norm`
+- `obj_aesthetics = aesthetic_score`
 
-The implementation explicitly marks the third objective as "smaller is better".
+The implementation marks trust-calibration error and mental demand as smaller-is-better objectives, and aesthetics as a larger-is-better objective.
 
 ## 8. Final-Design Replay Logic
 

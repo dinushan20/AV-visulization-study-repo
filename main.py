@@ -200,6 +200,9 @@ app.secret_key = b'_5#y2L"F4Q8z\n\xec]/'
 ACTIVE_PARTICIPANT_TIMEOUT_SECONDS = 3 * 60 * 60
 active_participants = {}
 _active_participants_guard = Lock()
+RATING_SUBMISSION_TIMEOUT_SECONDS = ACTIVE_PARTICIPANT_TIMEOUT_SECONDS
+processed_rating_submissions = {}
+_rating_submissions_guard = Lock()
 
 
 def _current_timestamp() -> float:
@@ -301,6 +304,39 @@ def _unlock_current_participant() -> bool:
     if pid is None or not lock_token:
         return False
     return _unlock_participant(pid, lock_token)
+
+
+def _cleanup_processed_rating_submissions(now: float | None = None):
+    now = _current_timestamp() if now is None else now
+    stale_keys = [
+        key
+        for key, timestamp in processed_rating_submissions.items()
+        if now - float(timestamp) > RATING_SUBMISSION_TIMEOUT_SECONDS
+    ]
+    for key in stale_keys:
+        processed_rating_submissions.pop(key, None)
+
+
+def _reserve_rating_submission(rating_token: str | None) -> bool:
+    token = str(rating_token or "").strip()
+    if not token:
+        return False
+
+    key = "|".join(
+        [
+            str(session.get("participant_id", "NA")),
+            str(session.get("setting_id", "NA")),
+            str(session.get("process_user_id", "NA")),
+            token,
+        ]
+    )
+    now = _current_timestamp()
+    with _rating_submissions_guard:
+        _cleanup_processed_rating_submissions(now)
+        if key in processed_rating_submissions:
+            return False
+        processed_rating_submissions[key] = now
+        return True
 
 
 def _participant_already_active_response(pid, *, wants_json: bool = False):
@@ -1327,6 +1363,7 @@ def _current_video_iteration_progress() -> tuple[int, int]:
 @app.route('/video')
 def video_page():
     _touch_current_participant()
+    session["rating_token"] = uuid4().hex
     cache_bust = f"{session.get('setting_id','')}_{session.get('trial_idx',0)}_{session.get('static_trial_idx',0)}"
 
     # STATIC: serve pre-colored file
@@ -1355,7 +1392,12 @@ def rating_page():
     # Auf dieser Seite kann der Nutzer über Slider seine Bewertung abgeben.
     # Die Bewertung wird unter seiner process_user_id abgespeichert
     os.path.exists(os.path.join(os.getcwd(), 'new_folder', 'file.txt'))
-    return render_template('rating.html', process_user_id=session['process_user_id'], skipable=session['video_skipable'])
+    return render_template(
+        'rating.html',
+        process_user_id=session['process_user_id'],
+        skipable=session['video_skipable'],
+        rating_token=session.get("rating_token", ""),
+    )
 @app.route('/return_to_video', methods=['POST'])
 def return_to_video():
     # Bevor es zum Video zurückgeht wird der aktuelle Zustand beim Fragebogen zwischengespeichert
@@ -1367,12 +1409,41 @@ def return_to_video():
 @app.route('/process_sliders', methods=['POST'])
 def process_sliders():
     _touch_current_participant()
-    sr = request.json  # [trust_slider, mental_demand_raw, aesthetics_raw]
+    payload = request.get_json(silent=True)
+    if isinstance(payload, dict):
+        sr = payload.get("values")
+        rating_token = payload.get("rating_token")
+    else:
+        sr = payload  # legacy shape: [trust_slider, mental_demand_raw, aesthetics_raw]
+        rating_token = request.headers.get("X-Rating-Token")
+
+    if not isinstance(sr, list) or len(sr) < 3:
+        return jsonify({"status": "error", "message": "invalid rating payload"}), 400
+
+    try:
+        trust_slider = float(sr[0])        # 0..100
+        mentalload_raw = float(sr[1])      # 0..100
+        aesthetik = float(sr[2])           # 1..7
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "invalid rating values"}), 400
+
+    expected_rating_token = str(session.get("rating_token", "")).strip()
+    received_rating_token = str(rating_token or "").strip()
+    if not expected_rating_token or received_rating_token != expected_rating_token:
+        return jsonify({
+            "status": "stale_rating_page",
+            "message": "This rating page is no longer valid.",
+        }), 409
+
+    if not _reserve_rating_submission(rating_token):
+        return jsonify({
+            "status": "duplicate_submission",
+            "message": "Rating already submitted for this video.",
+        }), 409
+
+    session.pop("rating_token", None)
 
     # values exact order from rating.html
-    trust_slider = float(sr[0])        # 0..100
-    mentalload_raw = float(sr[1])      # 0..100
-    aesthetik = float(sr[2])           # 1..7
     trust_norm = trust_slider / 100.0
     mental_norm = mentalload_raw / 100.0
     aesthetic_score = (aesthetik - 1.0) / 6.0

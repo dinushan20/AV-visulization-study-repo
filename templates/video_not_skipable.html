@@ -117,40 +117,13 @@
         </div>
     </div>
 
-    <div id="overlay" style="display:flex;"> ...spinner... </div>
-
-        <script>
-        const overlay = document.getElementById('overlay');
-        const video = document.getElementById('videoElement');
-
-        function showOverlay(){ overlay.style.display='flex'; }
-        function hideOverlay(){ overlay.style.display='none'; }
-
-        // Page load: wait until video metadata is there
-        video.addEventListener('loadedmetadata', hideOverlay);
-
-        // When playback starts, hide overlay
-        video.addEventListener('playing', hideOverlay);
-
-        // If user clicks start and buffering happens, show overlay briefly
-        const oldPlayVid = window.playVid;
-        window.playVid = function() {
-            showOverlay();
-            oldPlayVid();
-        };
-
-        setTimeout(hideOverlay, 15000);
-        </script>
-
     <script>
         const video = document.getElementById('videoElement');
-        const rating_button = document.getElementById('ratingButton');
-        const play_button = document.getElementById('play_button');
-        rating_button.style.display = 'none';
+        const ratingButton = document.getElementById('ratingButton');
+        const playButton = document.getElementById('play_button');
+        ratingButton.style.display = 'none';
 
-        function playVid(){
-            video.play()
-            play_button.style.display = 'none';
+        function requestVideoFullscreen() {
             if (video.requestFullscreen) {
                 video.requestFullscreen();
             } else if (video.mozRequestFullScreen) {
@@ -162,7 +135,7 @@
             }
         }
 
-        video.addEventListener('ended', function() {
+        function exitVideoFullscreen() {
             if (document.exitFullscreen) {
                 document.exitFullscreen();
             } else if (document.mozExitFullScreen) {
@@ -172,9 +145,22 @@
             } else if (document.msExitFullscreen) {
                 document.msExitFullscreen();
             }
-            rating_button.style.display = 'block';
+        }
+
+        async function playVid(){
+            try {
+                await video.play();
+                playButton.style.display = 'none';
+                requestVideoFullscreen();
+            } catch (error) {
+                playButton.style.display = 'inline-block';
+            }
+        }
+
+        video.addEventListener('ended', function() {
+            exitVideoFullscreen();
+            ratingButton.style.display = 'block';
         });
-        
     </script>
 </body>
 </html>
