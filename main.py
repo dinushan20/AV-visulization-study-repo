@@ -140,6 +140,49 @@ def make_pid():
     return f"user-{ts_part}-{rand_part}"
 
 
+def normalize_sona_id(raw_value) -> str:
+    """
+    Normalize the SONA ID received from GitHub/SONA.
+
+    Expected examples:
+    - "2345"
+    - "TEST123"
+    - "NULL"
+
+    We keep only safe characters so it can be logged safely.
+    """
+    value = str(raw_value or "").strip()
+
+    if not value:
+        return "NULL"
+
+    # Prevent weird URL/path fragments from entering logs.
+    value = value.split("?")[0].split("#")[0].strip()
+
+    # Keep only safe ID characters.
+    value = re.sub(r"[^A-Za-z0-9_-]+", "_", value)
+    value = value[:128]
+
+    return value or "NULL"
+
+
+def get_current_sona_id() -> str:
+    return normalize_sona_id(session.get("sona_id", "NULL"))
+
+
+def capture_sona_id_from_request() -> str:
+    """
+    Capture sona_id from ?sona_id=... when available.
+    If missing, preserve the current session value or use NULL.
+    """
+    raw_sona_id = request.args.get("sona_id")
+
+    if raw_sona_id is not None:
+        session["sona_id"] = normalize_sona_id(raw_sona_id)
+    else:
+        session.setdefault("sona_id", "NULL")
+
+    return get_current_sona_id()
 
 # import all needed functions for video processing and coloring
 from video_coloring import get_category_colors, color_video, load_segmentation_frames_fast
@@ -403,7 +446,9 @@ def start_participant(pid: int):
         _unlock_current_participant()
 
         # Important: avoid leaking state from a previous participant in the same browser
+        sona_id = capture_sona_id_from_request()
         session.clear()
+        session["sona_id"] = sona_id
 
         # Keep participant id as string for logging
         session["participant_id"] = pid_str
@@ -584,6 +629,8 @@ def submit_post_study():
 
 @app.route('/')
 def index():
+    sona_id = capture_sona_id_from_request()
+
     _, rows = _read_selection_file(VIDEO_SELECTION_FILE)
     videos_available = len(rows) > 0
 
@@ -593,7 +640,8 @@ def index():
     return render_template(
         'start_page.html',
         videos_available=videos_available,
-        participant_id=session["pre_participant_id"]
+        participant_id=session["pre_participant_id"],
+        sona_id=sona_id,
     )
 
 
@@ -623,7 +671,9 @@ def start_participant_auto():
         _unlock_current_participant()
 
         # avoid leaking state from a previous participant in the same browser
+        sona_id = capture_sona_id_from_request()
         session.clear()
+        session["sona_id"] = sona_id
 
         session["participant_id"] = pid_str
         session["participant_lock_token"] = lock_token
@@ -867,7 +917,9 @@ def create_video():
         _unlock_current_participant()
 
         # Start clean (same idea as start_participant does)
+        sona_id = normalize_sona_id(data.get("sona_id") or session.get("sona_id", "NULL"))
         session.clear()
+        session["sona_id"] = sona_id
 
         # Same Latin-square logic you already use in start_participant()
         group = ((pid - 1) % 4) + 1
@@ -2043,6 +2095,7 @@ def log_participant_event(event_type: str, **extra_fields):
             "timestamp": _timestamp_iso(),
             "event_type": event_type,
             "participant_id": participant_id,
+            "sona_id": get_current_sona_id(),
             "group_id": str(group_id) if group_id is not None else "",
             "settings_order": list(settings_order) if settings_order else [],
             "setting_id": setting_id,
@@ -2106,8 +2159,14 @@ def update_participant_meta(participant_id: str | None = None, **updates):
                 (_completed_settings_snapshot() if use_session_state else existing.get("completed_settings", [])),
             )
 
+            sona_id = updates.pop(
+                "sona_id",
+                (get_current_sona_id() if use_session_state else existing.get("sona_id", "NULL")),
+            )
+
             meta = {
                 "participant_id": participant_id,
+                "sona_id": normalize_sona_id(sona_id),
                 "group_id": str(group_id) if group_id is not None else "",
                 "settings_order": list(settings_order) if settings_order else [],
                 "started_via": existing.get("started_via"),
@@ -2221,6 +2280,7 @@ def v2_build_iteration_row(is_static: bool) -> dict:
 
     data = {
         "participant_id": participant_id,
+        "sona_id": get_current_sona_id(),
         "setting_id": setting_id,
         "reliability": reliability,
         "mode": mode,
@@ -2343,6 +2403,7 @@ def v2_save_pre_study(payload: dict):
 
     row = {
         "participant_id": session.get("participant_id", "NA"),
+        "sona_id": get_current_sona_id(),
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
 
@@ -2360,6 +2421,7 @@ def v2_save_post_setting(payload: dict):
 
     row = {
         "participant_id": session.get("participant_id", "NA"),
+        "sona_id": get_current_sona_id(),
         "setting_id": session.get("setting_id", "NA"),
         "reliability": session.get("reliability", "NA"),
         "mode": session.get("mode", "NA"),
@@ -2384,6 +2446,7 @@ def v2_save_post_study(payload: dict):
 
     row = {
         "participant_id": session.get("participant_id", "NA"),
+        "sona_id": get_current_sona_id(),
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         #"mode_preference": (payload or {}).get("mode_preference", ""),
         "post_study_comment": (payload or {}).get("post_study_comment", ""),
@@ -2400,6 +2463,7 @@ def v2_save_post_study_demographics(payload: dict):
 
     row = {
         "participant_id": session.get("participant_id", "NA"),
+        "sona_id": get_current_sona_id(),
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "age": (payload or {}).get("age", ""),
         "gender": (payload or {}).get("gender", ""),                 # optional

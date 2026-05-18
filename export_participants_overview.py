@@ -25,6 +25,7 @@ def main():
 
         rows.append({
             "participant_id": meta.get("participant_id", ""),
+            "sona_id": meta.get("sona_id", ""),
             "group_id": meta.get("group_id", ""),
             "started_via": meta.get("started_via", ""),
             "study_started_at": meta.get("study_started_at", ""),
@@ -42,6 +43,7 @@ def main():
 
     headers = [
         "participant_id",
+        "sona_id",
         "group_id",
         "started_via",
         "study_started_at",
