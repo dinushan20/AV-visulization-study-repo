@@ -220,7 +220,7 @@
       </p>
     </header>
 
-    <div id="stepBadge" class="step-badge">Step 1</div>
+    <div id="stepBadge" class="step-badge">Page 1</div>
 
     <section id="step1" class="step active">
       <section class="qblock">
@@ -437,7 +437,7 @@
       </section>
     </section>
 
-    <div id="warningText" class="warningText">Please answer all questions in this step to continue.</div>
+    <div id="warningText" class="warningText">Please answer all questions in this page to continue.</div>
 
     <div class="footer-actions">
       <button id="backBtn" class="btn btn-secondary" type="button" style="display:none;">Back</button>
@@ -479,7 +479,7 @@
       step.classList.toggle('active', idx === stepIndex);
     });
     currentStep = stepIndex;
-    stepBadge.textContent = `Step ${stepIndex + 1}`;
+    stepBadge.textContent = `Page ${stepIndex + 1}`;
     updateButtons();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

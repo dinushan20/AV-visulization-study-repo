@@ -111,13 +111,14 @@
 
       <ul class="instruction-list">
         <li>You are seated in the passenger seat of an automated vehicle.</li>
-        <li><b>The vehicle drives autonomously. You cannot take over control.</b></li>
+        <li><b>The vehicle drives autonomously. You cannot take over control.</b></li> <br>
         <li>You will watch short driving videos with an augmented-reality windshield overlay.</li>
-        <li>The windshield overlay uses colors (semantic segmentation) to show what the vehicle detects in the scene: </br>          <span class="example-note">
-            In the following example, vehicles are <span style="color: rgb(60, 20, 220); font-weight: 700;">blue</span>, pedestrians are <span style="color: rgb(142, 0, 0); font-weight: 700;">red</span>, and traffic signs are <span style="color: rgb(230, 230, 0); font-weight: 700; text-shadow: 0 0 1px rgba(0,0,0,0.9);">yellow</span>.
+        <li>The windshield overlay uses colors ("semantic segmentation") to show which objects the vehicle detects in the scene: </br>          <span class="example-note">
+            In the image below, vehicles are <span style="color: rgb(60, 20, 220); font-weight: 700;">blue</span>, pedestrians are <span style="color: rgb(142, 0, 0); font-weight: 700;">red</span>, and traffic signs are <span style="color: rgb(230, 230, 0); font-weight: 700; text-shadow: 0 0 1px rgba(0,0,0,0.9);">yellow</span>.
           </span></br></br>
             <img src="{{ url_for('static', filename='sample_imagre_instructions.png') }}" style="width: auto; height: 300px;" alt="Example windshield overlay">
         </li>
+        <br>
         <li>After each video, you will answer a questionnaire.</li>
         <li>This will repeat for multiple rounds.</li>
         <li><b>After each round, an automated design system updates the color palette for the next round based on your questionnaire responses.</b></li>
